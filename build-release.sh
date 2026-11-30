@@ -17,4 +17,3 @@ cp ./target/release/geometry-rays-fyre ./Geometry-Rays
 echo Copying required folders
 cp -r ./Resources ./Geometry-Rays
 cp -r ./mods ./Geometry-Rays
-cp -r ./save-data ./Geometry-Rays

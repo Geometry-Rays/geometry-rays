@@ -39,6 +39,15 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    let app_data_dir = directories::ProjectDirs::from("com", "Geometry Rays", "Geometry Rays")
+        .expect("Could not determine the user data directory")
+        .data_dir()
+        .to_path_buf();
+    std::fs::create_dir_all(&app_data_dir)
+        .expect("Could not create the Geometry Rays user data directory");
+    let save_path = app_data_dir.join("save.txt");
+    let level_path = app_data_dir.join("level.txt");
+
     // This just loads the font used for the game.
     let font: Font = load_ttf_font("./Resources/Acme 9 Regular.ttf").await.unwrap();
 
@@ -659,36 +668,48 @@ async fn main() {
         );
     }
 
-    // This handles changing level.txt to the default level if it isn't already a level
-    match std::fs::read_to_string("./save-data/level.txt") {
+    // This handles migrating an old level save to the new location
+    println!("Migrating level file to the new save folder {:?}", &level_path);
+    let legacy_level_path = std::path::Path::new("./save-data/level.txt");
+    if !level_path.exists() && legacy_level_path.exists() {
+        if let Err(error) = std::fs::copy(legacy_level_path, &level_path) {
+            eprintln!("Could not migrate editor level from the old save system: {}", error);
+        }
+    }
+    match std::fs::read_to_string(&level_path) {
         Ok(level_file) => {
             if !level_file.starts_with("version:") {
-                let _ = std::fs::write(
-                    "./save-data/level.txt",
-                    default_level
-                );
+                let _ = std::fs::write(&level_path, default_level);
             }
         }
 
         Err(error) => {
             println!("{}", error);
+            std::fs::write(&level_path, default_level)
+                .expect("Failed to create default editor level");
         }
     }
 
-    // This handles changing save.txt to the default save file if it isn't already a save file
+    // This handles migrating an old savefile to the new location
+    println!("Migrating savefile to the new save folder {:?}", &save_path);
     let default_save_file: String = "stars:0;user:0;pass:0;;;0:0;1:0;2:0;3:0;4:0;;;0".to_string();
-    match std::fs::read_to_string("./save-data/save.txt") {
+    let legacy_save_path = std::path::Path::new("./save-data/save.txt");
+    if !save_path.exists() && legacy_save_path.exists() {
+        if let Err(error) = std::fs::copy(legacy_save_path, &save_path) {
+            eprintln!("Could not migrate legacy progress save: {}", error);
+        }
+    }
+    match std::fs::read_to_string(&save_path) {
         Ok(save_file) => {
             if !save_file.starts_with("stars:") {
-                let _ = std::fs::write(
-                    "./save-data/save.txt",
-                    default_save_file
-                );
+                let _ = std::fs::write(&save_path, default_save_file);
             }
         }
 
         Err(error) => {
             println!("{}", error);
+            std::fs::write(&save_path, &default_save_file)
+                .expect("Failed to create default progress save");
         }
     }
 
@@ -705,7 +726,7 @@ async fn main() {
     let mut level_upload_response: String = "".to_string();
     let mut send_chat_response: String = "".to_string();
 
-    let save_file: String = std::fs::read_to_string("./save-data/save.txt")
+    let save_file: String = std::fs::read_to_string(&save_path)
         .expect("Failed to load save file");
 
     println!("Loading save data...");
@@ -1169,7 +1190,7 @@ async fn main() {
                 }
 
                 if create_button.is_clicked() {
-                    let level_data: String = std::fs::read_to_string("./save-data/level.txt").unwrap();
+                    let level_data: String = std::fs::read_to_string(&level_path).unwrap();
 
                     loading::load_level(
                         level_data,
@@ -1307,7 +1328,7 @@ async fn main() {
                     );
 
                     let save_result: Result<(), std::io::Error> = std::fs::write(
-                        "./save-data/level.txt",
+                        &level_path,
                         level_string
                     );
 
@@ -2945,5 +2966,5 @@ async fn main() {
 
     save_string.pop();
 
-    let _ = std::fs::write("./save-data/save.txt", save_string);
+    let _ = std::fs::write(&save_path, save_string);
 }
