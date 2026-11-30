@@ -2026,7 +2026,7 @@ async fn main() {
         match game_state.0.get() {
             GameState::Menu => {
                 draw_rectangle(
-                    ((screen_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0)) - 10.0,
+                    ((game_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0)) - 10.0,
                     50.0 - 10.0,
                     (logo_texture.width() * 0.13) + 20.0,
                     (logo_texture.height() * 0.13) + 20.0,
@@ -2035,7 +2035,7 @@ async fn main() {
 
                 draw_texture_ex(
                     &logo_texture,
-                    (screen_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0),
+                    (game_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0),
                     50.0,
                     WHITE,
                     DrawTextureParams {
