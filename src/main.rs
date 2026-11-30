@@ -669,9 +669,9 @@ async fn main() {
     }
 
     // This handles migrating an old level save to the new location
-    println!("Migrating level file to the new save folder {:?}", &level_path);
     let legacy_level_path = std::path::Path::new("./save-data/level.txt");
     if !level_path.exists() && legacy_level_path.exists() {
+        println!("Migrating level file to the new save folder {:?}", &level_path);
         if let Err(error) = std::fs::copy(legacy_level_path, &level_path) {
             eprintln!("Could not migrate editor level from the old save system: {}", error);
         }
@@ -691,10 +691,10 @@ async fn main() {
     }
 
     // This handles migrating an old savefile to the new location
-    println!("Migrating savefile to the new save folder {:?}", &save_path);
     let default_save_file: String = "stars:0;user:0;pass:0;;;0:0;1:0;2:0;3:0;4:0;;;0".to_string();
     let legacy_save_path = std::path::Path::new("./save-data/save.txt");
     if !save_path.exists() && legacy_save_path.exists() {
+        println!("Migrating savefile to the new save folder {:?}", &save_path);
         if let Err(error) = std::fs::copy(legacy_save_path, &save_path) {
             eprintln!("Could not migrate legacy progress save: {}", error);
         }
