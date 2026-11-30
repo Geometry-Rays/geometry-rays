@@ -655,6 +655,8 @@ async fn main() {
         .await.expect("Failed to load ground texture");
     let star_texture = load_texture("./Resources/star.png")
         .await.expect("Failed to load star texture");
+    let logo_texture = load_texture("./Resources/logo.png")
+        .await.expect("Failed to load logo texture");
 
     let mut difficulties: Vec<Texture2D> = vec![];
 
@@ -2023,10 +2025,36 @@ async fn main() {
 
         match game_state.0.get() {
             GameState::Menu => {
+                draw_rectangle(
+                    ((screen_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0)) - 10.0,
+                    50.0 - 10.0,
+                    (logo_texture.width() * 0.13) + 20.0,
+                    (logo_texture.height() * 0.13) + 20.0,
+                    BLACK
+                );
+
+                draw_texture_ex(
+                    &logo_texture,
+                    (screen_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0),
+                    50.0,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(
+                            logo_texture.width() * 0.13,
+                            logo_texture.height() * 0.13
+                        )),
+                        source: None,
+                        rotation: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        pivot: None
+                    }
+                );
+
                 draw_text_pro(
                     "Geometry Rays",
                     game_width() as f32 / 2.0 - measure_text_ex("Geometry Rays", 40, &font) / 2.0,
-                    100.0 + game_height() as f32 / 7.0,
+                    120.0 + game_height() as f32 / 7.0,
                     40,
                     menu_text_color,
                     &font
@@ -2036,7 +2064,7 @@ async fn main() {
                     draw_text_pro(
                         "Fyre",
                         game_width() as f32 / 2.0 - measure_text_ex("Fyre", 20, &font) / 2.0,
-                        150.0 + game_height() as f32 / 7.0,
+                        170.0 + game_height() as f32 / 7.0,
                         20,
                         ORANGE,
                         &font
