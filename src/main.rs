@@ -292,8 +292,8 @@ async fn main() {
     );
 
     let mut level_download_button = Button::new(
-        || game_width() - 140.0,
-        || 75.0,
+        || (game_width() / 2.0) - (130.0 / 2.0),
+        || (game_height() / 2.0) - (55.0 / 2.0),
         || 130.0,
         || 75.0,
         "Download",
@@ -302,8 +302,8 @@ async fn main() {
     );
 
     let mut level_id_textbox = TextBox::new(
-        || game_width() - 140.0,
-        || 10.0,
+        || (game_width() / 2.0) - (130.0 / 2.0),
+        || ((game_height() / 2.0) - (55.0 / 2.0)) - 80.0,
         || 130.0,
         || 55.0,
         "Level ID",
@@ -2589,6 +2589,15 @@ async fn main() {
             }
 
             GameState::SearchPage => {
+                draw_text_pro(
+                    "Level Search",
+                    game_width() as f32 / 2.0 - measure_text_ex("Level Search", 40, &font) / 2.0,
+                    120.0 + game_height() as f32 / 7.0,
+                    40,
+                    menu_text_color,
+                    &font
+                );
+
                 if show_level_not_found {
                     draw_text_pro(
                         &level_download_response,
