@@ -1314,6 +1314,7 @@ async fn main() {
                     player_trail.clear();
                     stop_audio(&sink);
                     play_audio_path(&current_song, master_volume, false, &sink);
+                    backspace_destination = GameState::Editor;
                     game_state.0.set(GameState::Playing)
                 }
 
