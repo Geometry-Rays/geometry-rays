@@ -954,7 +954,7 @@ async fn main() {
             GameState::LevelSelect => {
                 back_button.update(delta_time);
 
-                if is_key_pressed(KeyCode::Enter) {
+                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
                     let load_level_result = load_level(
                         main_levels[current_level as usize].data.clone(),
                         &mut obj_grid,
@@ -986,11 +986,11 @@ async fn main() {
                     game_state.0.set(GameState::Menu)
                 }
 
-                if is_key_pressed(KeyCode::Left) && current_level > 0 {
+                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_level > 0 {
                     current_level -= 1;
                 }
 
-                if is_key_pressed(KeyCode::Right) && current_level < main_levels.len() as u8 - 1 {
+                if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)) && current_level < main_levels.len() as u8 - 1 {
                     current_level += 1;
                 }
             }
@@ -1013,7 +1013,7 @@ async fn main() {
                     || is_key_released(KeyCode::Space)
                     || is_key_released(KeyCode::Up);
 
-                if is_key_pressed(KeyCode::Backspace) {
+                if is_key_pressed(KeyCode::Backspace) || is_key_pressed(KeyCode::B) {
                     player.y = game_height() / 1.15;
                     world_offset = 0.0;
                     current_gamemode = GameMode::Cube;
@@ -1192,9 +1192,9 @@ async fn main() {
 
                         if movement_speed.0.get() > default_movement_speed.0.get() * 1.3 {
                             if current_mode == "2" {
-                                if is_key_down(KeyCode::Left) {
+                                if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A) {
                                     bg_offset -= 0.4 * movement_speed.0.get() * time_scale
-                                } else if is_key_down(KeyCode::Right) {
+                                } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D) {
                                     bg_offset += 0.4 * movement_speed.0.get() * time_scale
                                 }
                             } else {
@@ -1202,9 +1202,9 @@ async fn main() {
                             }
                         } else {
                             if current_mode == "2" {
-                                if is_key_down(KeyCode::Left) {
+                                if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A) {
                                     bg_offset -= 0.2 * movement_speed.0.get() * time_scale
-                                } else if is_key_down(KeyCode::Right) {
+                                } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D) {
                                     bg_offset += 0.2 * movement_speed.0.get() * time_scale
                                 }
                             } else {
@@ -1606,12 +1606,12 @@ async fn main() {
                     }
                 }
 
-                if is_key_pressed(KeyCode::Left) && current_song_index > 0 && level_options_type == 1 {
+                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_song_index > 0 && level_options_type == 1 {
                     current_song_index -= 1;
                     current_song = main_levels[current_song_index as usize].song.clone();
                 }
 
-                if is_key_pressed(KeyCode::Right) && current_song_index < main_levels.len() as u8 - 1 && level_options_type == 1 {
+                if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)) && current_song_index < main_levels.len() as u8 - 1 && level_options_type == 1 {
                     current_song_index += 1;
                     current_song = main_levels[current_song_index as usize].song.clone();
                 }
@@ -1776,9 +1776,9 @@ async fn main() {
                 back_button.update(delta_time);
                 upload_button.update(delta_time);
 
-                if is_key_pressed(KeyCode::Left) && current_difficulty > 0 {
+                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_difficulty > 0 {
                     current_difficulty -= 1;
-                } else if is_key_pressed(KeyCode::Right)
+                } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)
                 && current_difficulty < 5 {
                     current_difficulty += 1;
                 }
