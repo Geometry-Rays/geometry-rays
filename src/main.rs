@@ -478,6 +478,16 @@ async fn main() {
         true
     );
 
+    let mut password_show_hide_button = Button::new(
+        || game_width() / 2.0 + 200.0,
+        || game_height() / 2.0 - 27.5 + 32.5,
+        || 100.0,
+        || 50.0,
+        "Show",
+        16,
+        true
+    );
+
     // Url's for server requests
     let main_url = "https://georays.puppet57.xyz/php-code/".to_string();
     let latest_version_url: String = format!("{}get-latest-version.php", main_url).to_string();
@@ -650,6 +660,7 @@ async fn main() {
     let mut level_list_buttons: Vec<Button> = Vec::new();
     let old_theme: bool = true;
     let menu_text_color: Color = if old_theme { WHITE } else { RED };
+    let mut show_password_input_content: bool = false;
 
     let mut cc_1001: Color = Color::new(0.0, 0.0, 0.2, 1.0);
     let mut cc_1002: Color = Color::new(0.0, 0.0, 0.3, 1.0);
@@ -1733,6 +1744,7 @@ async fn main() {
                 back_button.update(delta_time);
                 login_button.update(delta_time);
                 register_button.update(delta_time);
+                password_show_hide_button.update(delta_time);
 
                 if back_button.is_clicked() {
                     game_state.0.set(GameState::Menu);
@@ -1768,6 +1780,12 @@ async fn main() {
                         .into_body()
                         .read_to_string()
                         .unwrap();
+                }
+
+                if password_show_hide_button.is_clicked() {
+                    show_password_input_content = !show_password_input_content;
+                    password_show_hide_button.text = if show_password_input_content { "Hide".to_string() } else { "Show".to_string() };
+                    password_show_hide_button.is_disabled = !show_password_input_content;
                 }
 
                 username_textbox.input();
@@ -2884,13 +2902,18 @@ async fn main() {
 
                 back_button.draw(false, None, 1.0, false, &font);
                 login_button.draw(false, None, 1.0, false, &font);
+                password_show_hide_button.draw(false, None, 1.0, false, &font);
                 register_button.draw(false, None, 1.0, false, &font);
                 username_textbox.draw(&font);
 
-                let masked = "*".repeat(password_textbox.input.chars().count());
-                let real_password = std::mem::replace(&mut password_textbox.input, masked);
-                password_textbox.draw(&font);
-                password_textbox.input = real_password;
+                if show_password_input_content {
+                    password_textbox.draw(&font);
+                } else {
+                    let masked = "*".repeat(password_textbox.input.chars().count());
+                    let real_password = std::mem::replace(&mut password_textbox.input, masked);
+                    password_textbox.draw(&font);
+                    password_textbox.input = real_password;
+                }
             }
 
             GameState::LevelUpload => {
