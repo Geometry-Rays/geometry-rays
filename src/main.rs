@@ -510,9 +510,9 @@ async fn main() {
 
     println!("Defining physics values..");
     let velocity_y: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.0)));
-    let gravity: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(1.0)));
+    let gravity: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.8)));
     let default_gravity: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(gravity.0.get())));
-    let jump_force: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(16.0)));
+    let jump_force: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(13.0)));
     let default_jump_force: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(jump_force.0.get())));
     let mut rotation: f32 = 0.0;
     let movement_speed: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(6.0)));
@@ -984,8 +984,44 @@ async fn main() {
                 small_player.y = centered_player.y + 10.0;
                 small_player.w = 20.0;
                 small_player.h = 20.0;
+                match current_gamemode {
+                    GameMode::Cube => {
+                        playing::physics::cube::physics_handle(
+                            &velocity_y.0,
+                            gravity.0.get(),
+                            &mut on_ground,
+                            jump_force.0.get()
+                        );
+                    }
+                    GameMode::Ship => {
+                        playing::physics::ship::physics_handle(
+                            touching_block_ceiling,
+                            gravity.0.get(),
+                            &velocity_y.0,
+                            ship_power.0.get(),
+                            ship_falling_speed.0.get()
+                        );
+                    }
+                    GameMode::Ball => {
+                        playing::physics::ball::physics_handle(
+                            &mut on_ground,
+                            &velocity_y.0,
+                            &gravity.0,
+                            &jump_force.0,
+                            &mut player.y,
+                        );
+                    }
+                    GameMode::Wave => {
+                        playing::physics::wave::physics_handle(
+                            &velocity_y.0,
+                            &gravity.0,
+                            &vertical_wave_speed.0,
+                            movement_speed.0.get()
+                        );
+                    }
+                }
 
-                // The function for handling the physics of the game
+                // Move using this tick's updated velocity.
                 playing::physics::main_physics::physics_handle(
                     &mut player,
                     &velocity_y.0,
@@ -1032,46 +1068,6 @@ async fn main() {
                     online_level_rated,
                     if level_id_textbox.input == "" { 0 } else { level_id_textbox.input.parse().unwrap() },
                 );
-
-                match current_gamemode {
-                    GameMode::Cube => {
-                        playing::physics::cube::physics_handle(
-                            &velocity_y.0,
-                            gravity.0.get(),
-                            &mut on_ground,
-                            jump_force.0.get()
-                        );
-                    }
-
-                    GameMode::Ship => {
-                        playing::physics::ship::physics_handle(
-                            touching_block_ceiling,
-                            gravity.0.get(),
-                            &velocity_y.0,
-                            ship_power.0.get(),
-                            ship_falling_speed.0.get()
-                        );
-                    }
-
-                    GameMode::Ball => {
-                        playing::physics::ball::physics_handle(
-                            &mut on_ground,
-                            &velocity_y.0,
-                            &gravity.0,
-                            &jump_force.0,
-                            &mut player.y,
-                        );
-                    }
-
-                    GameMode::Wave => {
-                        playing::physics::wave::physics_handle(
-                            &velocity_y.0,
-                            &gravity.0,
-                            &vertical_wave_speed.0,
-                            movement_speed.0.get()
-                        );
-                    }
-                }
 
                 if kill_player {
                     player.y = game_height() / 1.15;
