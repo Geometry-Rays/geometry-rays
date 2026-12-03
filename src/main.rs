@@ -2531,7 +2531,7 @@ async fn main() {
                 draw_text_pro(
                     "Level Complete!",
                     game_width() / 2.0 - measure_text_ex("Level Complete!", 40, &font) / 2.0,
-                    200.0,
+                    (game_height() / 2.0) - 20.0,
                     40,
                     menu_text_color,
                     &font
