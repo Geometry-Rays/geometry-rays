@@ -19,6 +19,11 @@ use types::*;
 mod game;
 use game::*;
 
+const PHYSICS_HZ: f32 = 240.0;
+const MAX_FPS: f64 = 240.0;
+
+const MAX_TICKS_PER_FRAME: f32 = 20.0;
+
 fn window_conf() -> Conf {
     let small_vec = get_resized_rgba_bytes("./Resources/logo.png", 16).unwrap();
     let medium_vec = get_resized_rgba_bytes("./Resources/logo.png", 32).unwrap();
@@ -33,6 +38,10 @@ fn window_conf() -> Conf {
         window_width: 1280,
         window_height: 720,
         icon: Some(Icon { small, medium, big }),
+        platform: miniquad::conf::Platform {
+            swap_interval: Some(1),
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -489,8 +498,8 @@ async fn main() {
     let mut level_list_back_destination: GameState = GameState::CreatorMenu;
     let mut backspace_destination: GameState = GameState::LevelSelect;
     let mut player: Rect = Rect { x: 200.0, y: game_height() / 1.15, w: 40.0, h: 40.0 };
-    let mut centered_player: Rect = Rect { x: 0.0, y: 0.0, w: 40.0, h: 40.0 };
-    let mut small_player = player;
+    let mut centered_player: Rect;
+    let mut small_player: Rect;
     let mut on_ground: bool = true;
     let mut touching_block_ceiling: bool = false;
     let mut obj_grid: Vec<ObjectStruct> = vec![];
@@ -852,9 +861,29 @@ async fn main() {
     println!("Preparing main loop...");
     play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
     let mut fullscreen: bool = false;
-    loop {
-        let frame_start = std::time::Instant::now();
 
+    let mut tick_accumulator: f32 = 0.0;
+    let mut mod_tick_progress: f32 = 0.0;
+    let frame_clock: std::time::Instant = std::time::Instant::now();
+    let mut next_frame_time: f64 = 0.0;
+    let mut was_playing: bool = false;
+    let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+    let mut jump_press_pending: bool = false;
+    let mut jump_release_pending: bool = false;
+
+    let run_mod_loops = || {
+        for lua_mod in mods.clone() {
+            let active: bool = lua_mod.get("enabled").unwrap();
+
+            if active && load_mods {
+                let loop_func: Function = lua_mod.get("loop").unwrap();
+
+                loop_func.call::<()>(()).unwrap();
+            }
+        }
+    };
+
+    loop {
         // F11 toggles fullscreen, the game stays letterboxed to 16:9 either way
         if is_key_pressed(KeyCode::F11) {
             fullscreen = !fullscreen;
@@ -871,6 +900,7 @@ async fn main() {
         }
 
         let delta_time: f32 = get_frame_time();
+        let mut render_alpha: f32 = 1.0;
 
         let mouse_x = game_mouse_position().0 as i32;
         let mouse_y = game_mouse_position().1 as i32;
@@ -882,14 +912,8 @@ async fn main() {
         let snapped_y: i32 = snapped_y_bugged - if snapped_y_bugged <= -40 { 40 } else { 0 };
 
         // This runs the loop function of all the loaded mods
-        for lua_mod in mods.clone() {
-            let active: bool = lua_mod.get("enabled").unwrap();
-
-            if active && load_mods {
-                let loop_func: Function = lua_mod.get("loop").unwrap();
-
-                loop_func.call::<()>(()).unwrap();
-            }
+        if !matches!(game_state.0.get(), GameState::Playing) {
+            run_mod_loops();
         }
 
         match game_state.0.get() {
@@ -972,134 +996,22 @@ async fn main() {
             }
 
             GameState::Playing => {
-                centered_player = Rect {
-                    x: player.x - 20.0,
-                    y: player.y - 20.0,
-                    w: player.w,
-                    h: player.h
-                };
-
-                small_player = centered_player;
-                small_player.x = centered_player.x + 15.0;
-                small_player.y = centered_player.y + 10.0;
-                small_player.w = 20.0;
-                small_player.h = 20.0;
-                match current_gamemode {
-                    GameMode::Cube => {
-                        playing::physics::cube::physics_handle(
-                            &velocity_y.0,
-                            gravity.0.get(),
-                            &mut on_ground,
-                            jump_force.0.get()
-                        );
-                    }
-                    GameMode::Ship => {
-                        playing::physics::ship::physics_handle(
-                            touching_block_ceiling,
-                            gravity.0.get(),
-                            &velocity_y.0,
-                            ship_power.0.get(),
-                            ship_falling_speed.0.get()
-                        );
-                    }
-                    GameMode::Ball => {
-                        playing::physics::ball::physics_handle(
-                            &mut on_ground,
-                            &velocity_y.0,
-                            &gravity.0,
-                            &jump_force.0,
-                            &mut player.y,
-                        );
-                    }
-                    GameMode::Wave => {
-                        playing::physics::wave::physics_handle(
-                            &velocity_y.0,
-                            &gravity.0,
-                            &vertical_wave_speed.0,
-                            movement_speed.0.get()
-                        );
-                    }
+                if !was_playing {
+                    // Just entered the level, start from a clean slate
+                    tick_accumulator = 0.0;
+                    mod_tick_progress = 0.0;
+                    jump_press_pending = false;
+                    jump_release_pending = false;
+                    prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
                 }
+                was_playing = true;
 
-                // Move using this tick's updated velocity.
-                playing::physics::main_physics::physics_handle(
-                    &mut player,
-                    &velocity_y.0,
-                    &mut on_ground,
-                    &mut rotation,
-                    &mut world_offset,
-                    movement_speed.0.get(),
-                    &current_mode,
-                    &mut player_cam_y
-                );
-
-                playing::hitboxes::hitbox_collision(
-                    &mut player,
-                    centered_player,
-                    small_player,
-                    &mut rotation,
-                    &obj_grid,
-                    &mut world_offset,
-                    player_cam_y,
-                    &velocity_y.0,
-                    &gravity.0,
-                    default_gravity.0.get(),
-                    &jump_force.0,
-                    default_jump_force.0.get(),
-                    &movement_speed.0,
-                    default_movement_speed.clone().0.get(),
-                    &mut kill_player,
-                    &mut on_ground,
-                    &mut touching_block_ceiling,
-                    &mut on_orb,
-                    &mut current_gamemode,
-                    &mut cc_1001,
-                    &mut cc_1002,
-                    &mut cc_1003,
-                    &game_state.0,
-                    &mut on_pad,
-                    &mut stars,
-                    &mut main_levels,
-                    level_mode,
-                    current_level,
-                    current_mode.clone(),
-                    &mut online_levels_beaten,
-                    online_level_diff,
-                    online_level_rated,
-                    if level_id_textbox.input == "" { 0 } else { level_id_textbox.input.parse().unwrap() },
-                );
-
-                if kill_player {
-                    player.y = game_height() / 1.15;
-                    world_offset = 0.0;
-                    current_gamemode = GameMode::Cube;
-                    cc_1003 = GREEN;
-                    velocity_y.0.set(0.0);
-                    movement_speed.0.set(default_movement_speed.0.get());
-                    gravity.0.set(default_gravity.0.get());
-                    jump_force.0.set(default_jump_force.0.get());
-                    player_cam_y = 0.0;
-                    kill_player = false;
-                    player_trail.clear();
-                    restart_audio(&sink);
-                }
-
-                if is_mouse_button_released(MouseButton::Left)
-                || is_key_released(KeyCode::Space)
-                || is_key_released(KeyCode::Up) {
-                    on_orb = true
-                }
-
-                if on_pad_timer.update() {
-                    on_pad = false;
-                }
-
-                if level_mode == 2 || current_gamemode == GameMode::Wave {
-                    player_trail.push(vec2(
-                        player.x + world_offset,
-                        player.y - player_cam_y
-                    ));
-                }
+                jump_press_pending |= is_mouse_button_pressed(MouseButton::Left)
+                    || is_key_pressed(KeyCode::Space)
+                    || is_key_pressed(KeyCode::Up);
+                jump_release_pending |= is_mouse_button_released(MouseButton::Left)
+                    || is_key_released(KeyCode::Space)
+                    || is_key_released(KeyCode::Up);
 
                 if is_key_pressed(KeyCode::Backspace) {
                     player.y = game_height() / 1.15;
@@ -1116,28 +1028,198 @@ async fn main() {
                     stop_audio(&sink);
                     play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
                     game_state.0.set(backspace_destination)
-                }
-
-                if movement_speed.0.get() > default_movement_speed.0.get() * 1.3 {
-                    if current_mode == "2" {
-                        if is_key_down(KeyCode::Left) {
-                            bg_offset -= 0.4 * movement_speed.0.get()
-                        } else if is_key_down(KeyCode::Right) {
-                            bg_offset += 0.4 * movement_speed.0.get()
-                        }
-                    } else {
-                        bg_offset += 0.4 * movement_speed.0.get()
-                    }
                 } else {
-                    if current_mode == "2" {
-                        if is_key_down(KeyCode::Left) {
-                            bg_offset -= 0.2 * movement_speed.0.get()
-                        } else if is_key_down(KeyCode::Right) {
-                            bg_offset += 0.2 * movement_speed.0.get()
+                    let tick_dt: f32 = 1.0 / PHYSICS_HZ;
+                    let time_scale: f32 = game_tps.0.get().max(1.0) / PHYSICS_HZ;
+                    tick_accumulator = (tick_accumulator + delta_time).min(tick_dt * MAX_TICKS_PER_FRAME);
+
+                    while tick_accumulator >= tick_dt
+                    && matches!(game_state.0.get(), GameState::Playing) {
+                        tick_accumulator -= tick_dt;
+
+                        let jump_pressed: bool = std::mem::take(&mut jump_press_pending);
+                        let jump_released: bool = std::mem::take(&mut jump_release_pending);
+                        let jump_held: bool = jump_pressed
+                            || is_mouse_button_down(MouseButton::Left)
+                            || is_key_down(KeyCode::Space)
+                            || is_key_down(KeyCode::Up);
+
+                        prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+
+                        while mod_tick_progress <= 0.000001 {
+                            run_mod_loops();
+                            mod_tick_progress += 1.0;
                         }
-                    } else {
-                        bg_offset += 0.2 * movement_speed.0.get()
+                        mod_tick_progress -= time_scale;
+
+                        centered_player = Rect {
+                            x: player.x - 20.0,
+                            y: player.y - 20.0,
+                            w: player.w,
+                            h: player.h
+                        };
+
+                        small_player = centered_player;
+                        small_player.x = centered_player.x + 15.0;
+                        small_player.y = centered_player.y + 10.0;
+                        small_player.w = 20.0;
+                        small_player.h = 20.0;
+                        let accel: f32 = match current_gamemode {
+                            GameMode::Cube => {
+                                playing::physics::cube::physics_handle(
+                                    &velocity_y.0,
+                                    gravity.0.get(),
+                                    &mut on_ground,
+                                    jump_force.0.get(),
+                                    jump_held,
+                                    time_scale
+                                )
+                            }
+                            GameMode::Ship => {
+                                playing::physics::ship::physics_handle(
+                                    touching_block_ceiling,
+                                    gravity.0.get(),
+                                    &velocity_y.0,
+                                    ship_power.0.get(),
+                                    ship_falling_speed.0.get(),
+                                    jump_held,
+                                    time_scale
+                                )
+                            }
+                            GameMode::Ball => {
+                                playing::physics::ball::physics_handle(
+                                    &mut on_ground,
+                                    &velocity_y.0,
+                                    &gravity.0,
+                                    &jump_force.0,
+                                    &mut player.y,
+                                    jump_pressed,
+                                    time_scale
+                                )
+                            }
+                            GameMode::Wave => {
+                                playing::physics::wave::physics_handle(
+                                    &velocity_y.0,
+                                    &gravity.0,
+                                    &vertical_wave_speed.0,
+                                    movement_speed.0.get(),
+                                    jump_held
+                                )
+                            }
+                        };
+
+                        playing::physics::main_physics::physics_handle(
+                            &mut player,
+                            &velocity_y.0,
+                            &mut on_ground,
+                            &mut rotation,
+                            &mut world_offset,
+                            movement_speed.0.get(),
+                            &current_mode,
+                            &mut player_cam_y,
+                            time_scale,
+                            accel
+                        );
+
+                        playing::hitboxes::hitbox_collision(
+                            &mut player,
+                            centered_player,
+                            small_player,
+                            &mut rotation,
+                            &obj_grid,
+                            &mut world_offset,
+                            player_cam_y,
+                            &velocity_y.0,
+                            &gravity.0,
+                            default_gravity.0.get(),
+                            &jump_force.0,
+                            default_jump_force.0.get(),
+                            &movement_speed.0,
+                            default_movement_speed.clone().0.get(),
+                            &mut kill_player,
+                            &mut on_ground,
+                            &mut touching_block_ceiling,
+                            &mut on_orb,
+                            &mut current_gamemode,
+                            &mut cc_1001,
+                            &mut cc_1002,
+                            &mut cc_1003,
+                            &game_state.0,
+                            &mut on_pad,
+                            &mut stars,
+                            &mut main_levels,
+                            level_mode,
+                            current_level,
+                            current_mode.clone(),
+                            &mut online_levels_beaten,
+                            online_level_diff,
+                            online_level_rated,
+                            if level_id_textbox.input == "" { 0 } else { level_id_textbox.input.parse().unwrap() },
+                            jump_held
+                        );
+
+                        let mut respawned: bool = false;
+                        if kill_player {
+                            player.y = game_height() / 1.15;
+                            world_offset = 0.0;
+                            current_gamemode = GameMode::Cube;
+                            cc_1003 = GREEN;
+                            velocity_y.0.set(0.0);
+                            movement_speed.0.set(default_movement_speed.0.get());
+                            gravity.0.set(default_gravity.0.get());
+                            jump_force.0.set(default_jump_force.0.get());
+                            player_cam_y = 0.0;
+                            kill_player = false;
+                            player_trail.clear();
+                            restart_audio(&sink);
+                            respawned = true;
+                        }
+
+                        if jump_released {
+                            on_orb = true
+                        }
+
+                        if on_pad_timer.update_with_dt(tick_dt) {
+                            on_pad = false;
+                        }
+
+                        if level_mode == 2 || current_gamemode == GameMode::Wave {
+                            player_trail.push(vec2(
+                                player.x + world_offset,
+                                player.y - player_cam_y
+                            ));
+                        }
+
+                        if movement_speed.0.get() > default_movement_speed.0.get() * 1.3 {
+                            if current_mode == "2" {
+                                if is_key_down(KeyCode::Left) {
+                                    bg_offset -= 0.4 * movement_speed.0.get() * time_scale
+                                } else if is_key_down(KeyCode::Right) {
+                                    bg_offset += 0.4 * movement_speed.0.get() * time_scale
+                                }
+                            } else {
+                                bg_offset += 0.4 * movement_speed.0.get() * time_scale
+                            }
+                        } else {
+                            if current_mode == "2" {
+                                if is_key_down(KeyCode::Left) {
+                                    bg_offset -= 0.2 * movement_speed.0.get() * time_scale
+                                } else if is_key_down(KeyCode::Right) {
+                                    bg_offset += 0.2 * movement_speed.0.get() * time_scale
+                                }
+                            } else {
+                                bg_offset += 0.2 * movement_speed.0.get() * time_scale
+                            }
+                        }
+
+                        if respawned {
+                            prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                        } else if (rotation - prev_snapshot.rotation).abs() > 0.5 {
+                            prev_snapshot.rotation = rotation;
+                        }
                     }
+
+                    render_alpha = (tick_accumulator / tick_dt).clamp(0.0, 1.0);
                 }
             }
 
@@ -1367,7 +1449,8 @@ async fn main() {
                 editor::keybind_handler(
                     &mut cam_pos_y,
                     &mut cam_pos_x,
-                    &mut obj_grid
+                    &mut obj_grid,
+                    delta_time
                 );
 
                 if is_mouse_button_down(MouseButton::Middle) {
@@ -1866,7 +1949,7 @@ async fn main() {
                     }
                 }
 
-                level_pack_play_buttons.clear();
+                let previous_buttons = std::mem::take(&mut level_pack_play_buttons);
                 for (index, _pack) in level_packs.iter().enumerate() {
                     let y = viewport_y + index as f32 * (row_height + row_gap) - level_packs_scroll;
                     let mut button = Button::new(
@@ -1878,6 +1961,11 @@ async fn main() {
                         18,
                         false,
                     );
+                    if let Some(previous) = previous_buttons.get(index) {
+                        button.hover_scale = previous.hover_scale;
+                        button.press_offset = previous.press_offset;
+                        button.animation_timer = previous.animation_timer;
+                    }
                     if y + row_height >= viewport_y && y <= viewport_y + viewport_height {
                         button.update(delta_time);
                     }
@@ -1932,7 +2020,7 @@ async fn main() {
                     }
                 }
 
-                level_list_buttons.clear();
+                let previous_buttons = std::mem::take(&mut level_list_buttons);
                 for (index, _level) in level_list.iter().enumerate() {
                     let y = viewport_y + index as f32 * (row_height + row_gap) - level_list_scroll;
                     let mut button = Button::new(
@@ -1944,6 +2032,11 @@ async fn main() {
                         18,
                         false,
                     );
+                    if let Some(previous) = previous_buttons.get(index) {
+                        button.hover_scale = previous.hover_scale;
+                        button.press_offset = previous.press_offset;
+                        button.animation_timer = previous.animation_timer;
+                    }
                     if y + row_height >= viewport_y && y <= viewport_y + viewport_height {
                         button.update(delta_time);
                     }
@@ -1985,6 +2078,10 @@ async fn main() {
                     game_state.0.set(level_list_back_destination);
                 }
             }
+        }
+
+        if !matches!(game_state.0.get(), GameState::Playing) {
+            was_playing = false;
         }
 
         // Drawing
@@ -2227,10 +2324,28 @@ async fn main() {
             }
 
             GameState::Playing => {
+                let draw_world_offset: f32 = lerp(prev_snapshot.world_offset, world_offset, render_alpha);
+                let draw_player_y: f32 = lerp(prev_snapshot.player_y, player.y, render_alpha);
+                let draw_cam_y: f32 = lerp(prev_snapshot.cam_y, player_cam_y, render_alpha);
+                let draw_rotation: f32 = lerp(prev_snapshot.rotation, rotation, render_alpha);
+                let draw_bg_offset: f32 = lerp(prev_snapshot.bg_offset, bg_offset, render_alpha);
+                let draw_centered_player = Rect {
+                    x: player.x - 20.0,
+                    y: draw_player_y - 20.0,
+                    w: player.w,
+                    h: player.h
+                };
+                let draw_small_player = Rect {
+                    x: draw_centered_player.x + 15.0,
+                    y: draw_centered_player.y + 10.0,
+                    w: 20.0,
+                    h: 20.0
+                };
+
                 for i in -1..2 {
                     draw_texture_ex(
                         &default_bg,
-                        (i * 1920) as f32 - (bg_offset % 1920.0),
+                        (i * 1920) as f32 - (draw_bg_offset % 1920.0),
                         0.0,
                         cc_1001,
                         DrawTextureParams {
@@ -2246,12 +2361,12 @@ async fn main() {
 
                 draw_rectangle_ex(
                     player.x,
-                    player.y,
+                    draw_player_y,
                     player.w,
                     player.h,
                     DrawRectangleParams {
                         offset: vec2(0.5, 0.5),
-                        rotation,
+                        rotation: draw_rotation,
                         color: cc_1003
                     }
                 );
@@ -2263,8 +2378,8 @@ async fn main() {
                         let rotation_f32: f32 = object.rotation as f32;
                         draw_texture_ex(
                             &obj_types[&(object.id)].texture,
-                            object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - world_offset as f32,
-                            obj_y + 6.0 + player_cam_y,
+                            object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
+                            obj_y + 6.0 + draw_cam_y,
                             WHITE,
                             DrawTextureParams {
                                 dest_size: Some(vec2(
@@ -2299,8 +2414,8 @@ async fn main() {
                 for i in -1..game_width() as i32 / 160 + 2 {
                     draw_texture_ex(
                         &grnd_texture,
-                        i as f32 * 155.0 - (world_offset % 155.0),
-                        game_height() / 1.15 + player_cam_y,
+                        i as f32 * 155.0 - (draw_world_offset % 155.0),
+                        game_height() / 1.15 + draw_cam_y,
                         cc_1002,
                         DrawTextureParams {
                             dest_size: Some(vec2(
@@ -2318,10 +2433,10 @@ async fn main() {
 
                 if level_mode == 2 || current_gamemode == GameMode::Wave {
                     for point in &player_trail {
-                        if point.x - world_offset > -10.0 {
+                        if point.x - draw_world_offset > -10.0 {
                             draw_circle(
-                                point.x - world_offset,
-                                point.y + player_cam_y,
+                                point.x - draw_world_offset,
+                                point.y + draw_cam_y,
                                 5.0,
                                 if level_mode != 2 {
                                     Color::from_rgba(0, 0, 255, 255)
@@ -2335,11 +2450,11 @@ async fn main() {
 
                 if debug_mode {
                     playing::hitboxes::hitbox_draw(
-                        centered_player,
-                        small_player,
+                        draw_centered_player,
+                        draw_small_player,
                         &obj_grid,
-                        world_offset,
-                        player_cam_y
+                        draw_world_offset,
+                        draw_cam_y
                     );
                 }
             }
@@ -3016,14 +3131,20 @@ async fn main() {
             }
         }
 
-        next_frame().await;
-
-        let frame_time = frame_start.elapsed();
-        let frame_duration: std::time::Duration = std::time::Duration::from_micros(1_000_000 / game_tps.0.get() as u64);
-        if frame_time < frame_duration {
-            let sleep_time = frame_duration - frame_time;
-            std::thread::sleep(sleep_time);
+        next_frame_time += 1.0 / MAX_FPS;
+        let now: f64 = frame_clock.elapsed().as_secs_f64();
+        if now < next_frame_time {
+            if next_frame_time - now > 0.001 {
+                std::thread::sleep(std::time::Duration::from_secs_f64(next_frame_time - now - 0.001));
+            }
+            while frame_clock.elapsed().as_secs_f64() < next_frame_time {
+                std::hint::spin_loop();
+            }
+        } else if now - next_frame_time > 1.0 / MAX_FPS {
+            next_frame_time = now;
         }
+
+        next_frame().await;
     }
 
     let mut save_string = format!(

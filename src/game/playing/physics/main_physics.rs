@@ -12,14 +12,16 @@ pub fn physics_handle(
     world_offset: &mut f32,
     movement_speed: f32,
     current_mode: &String,
-    player_cam_y: &mut f32
+    player_cam_y: &mut f32,
+    time_scale: f32,
+    accel: f32
 ) {
     let ground_y = game_height() / 1.15 - 20.0;
     // The camera follows once the player leaves this band.
     let top_margin = game_height() * 0.35;
     let bottom_margin = game_height() * 0.75;
 
-    player.y += velocity_y.get();
+    player.y += (velocity_y.get() + accel * (1.0 - time_scale) / 2.0) * time_scale;
     // *velocity_y += gravity;
 
     // if is_mouse_button_down(MouseButton::Left) && *on_ground {
@@ -46,9 +48,9 @@ pub fn physics_handle(
         *rotation = 0.0
     } else if player.y < ground_screen_y - 1.0 {
         if is_key_down(KeyCode::Right) || current_mode == "1" {
-            *rotation += 0.1
+            *rotation += 0.1 * time_scale
         } else if is_key_down(KeyCode::Left) {
-            *rotation -= 0.1
+            *rotation -= 0.1 * time_scale
         } else {
             *rotation = 0.0
         }
@@ -56,11 +58,11 @@ pub fn physics_handle(
 
     if current_mode == "2" {
         if is_key_down(KeyCode::Left) {
-            *world_offset -= movement_speed
+            *world_offset -= movement_speed * time_scale
         } else if is_key_down(KeyCode::Right) {
-            *world_offset += movement_speed
+            *world_offset += movement_speed * time_scale
         }
     } else {
-        *world_offset += movement_speed
+        *world_offset += movement_speed * time_scale
     }
 }
