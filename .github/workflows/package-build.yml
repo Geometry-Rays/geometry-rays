@@ -7,8 +7,8 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
       - run: sudo apt update && sudo apt install libasound2-dev pkg-config p7zip-full -y
@@ -17,7 +17,7 @@ jobs:
           mkdir Geometry-Rays
           cp ./target/release/geometry-rays-fyre ./Geometry-Rays
           cp -r Resources mods save-data Geometry-Rays
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Geometry-Rays-linux
           path: Geometry-Rays
@@ -25,8 +25,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
       - run: cargo build --release
@@ -35,7 +35,7 @@ jobs:
           Copy-Item .\target\release\geometry-rays-fyre.exe .\Geometry-Rays\
           Copy-Item -Recurse Resources,mods,'save-data' -Destination .\Geometry-Rays
         shell: pwsh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Geometry-Rays-windows
           path: Geometry-Rays
@@ -43,8 +43,8 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
       - run: cargo build --release --target aarch64-apple-darwin
@@ -52,7 +52,7 @@ jobs:
           mkdir Geometry-Rays
           cp ./target/aarch64-apple-darwin/release/geometry-rays-fyre ./Geometry-Rays/geometry-rays
           cp -r Resources mods save-data Geometry-Rays
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Geometry-Rays-macos
           path: Geometry-Rays
