@@ -301,21 +301,41 @@ async fn main() {
     );
 
     let mut level_download_button = Button::new(
-        || (game_width() / 2.0) - (130.0 / 2.0),
+        || (game_width() / 2.0) - (200.0 / 2.0),
         || (game_height() / 2.0) - (55.0 / 2.0),
-        || 130.0,
+        || 200.0,
         || 75.0,
-        "Download",
+        "Search ID",
+        15,
+        false
+    );
+
+    let mut search_name_button = Button::new(
+        || (game_width() / 2.0) - (200.0 / 2.0),
+        || (game_height() / 2.0) - (55.0 / 2.0) + 80.0,
+        || 200.0,
+        || 75.0,
+        "Search Name",
+        15,
+        false
+    );
+
+    let mut search_author_button = Button::new(
+        || (game_width() / 2.0) - (200.0 / 2.0),
+        || (game_height() / 2.0) - (55.0 / 2.0) + 160.0,
+        || 200.0,
+        || 75.0,
+        "Search Author",
         15,
         false
     );
 
     let mut level_id_textbox = TextBox::new(
-        || (game_width() / 2.0) - (130.0 / 2.0),
+        || (game_width() / 2.0) - (500.0 / 2.0),
         || ((game_height() / 2.0) - (55.0 / 2.0)) - 80.0,
-        || 130.0,
+        || 500.0,
         || 55.0,
-        "Level ID",
+        "Level ID, Name, Or Creator",
         18,
         6,
         false,
@@ -1654,6 +1674,8 @@ async fn main() {
             GameState::SearchPage => {
                 back_button.update(delta_time);
                 level_download_button.update(delta_time);
+                search_name_button.update(delta_time);
+                search_author_button.update(delta_time);
 
                 if back_button.is_clicked() {
                     show_level_not_found = false;
@@ -2776,6 +2798,8 @@ async fn main() {
 
                 back_button.draw(false, None, 1.0, false, &font);
                 level_download_button.draw(false, None, 1.0, false, &font);
+                search_name_button.draw(false, None, 1.0, false, &font);
+                search_author_button.draw(false, None, 1.0, false, &font);
                 level_id_textbox.draw(&font);
             }
 
