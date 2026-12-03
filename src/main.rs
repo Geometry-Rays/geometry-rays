@@ -1752,6 +1752,8 @@ async fn main() {
                     if login_response == "Logged in!" {
                         username = username_textbox.input.clone();
                         password = password_textbox.input.clone();
+                        username_textbox.input = "".to_string();
+                        password_textbox.input = "".to_string();
                         logged_in = true;
                     }
                 }
