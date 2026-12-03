@@ -41,6 +41,17 @@ pub fn hitbox_collision(
     level_id: u16,
     jump_held: bool
 ) {
+    // Snapshot of the vertical speed at the start of the tick. The block branch
+    // below sets velocity_y to 0.0 when it lands the player, so reading the live
+    // value for later blocks in the same loop would under-estimate how far the
+    // player sank into the block this tick.
+    let incoming_velocity_y = velocity_y.get();
+
+    // How far the player may be inside a block's top/bottom face before the
+    // overlap counts as a real side hit instead of a landing. Falling players
+    // sink up to ~|velocity_y| pixels into the block before being snapped out.
+    let landing_margin = incoming_velocity_y.abs() + 5.0;
+
     for object in obj_grid {
         let obj_y = ((game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0)) + 6.0;
 
@@ -55,6 +66,34 @@ pub fn hitbox_collision(
             }
 
             2 | 10 | 11 | 12 | 13 | 14 => {
+                let block_left = object.x as f32 - *world_offset;
+                let block_right = block_left + 40.0;
+                let block_top = obj_y + player_cam_y;
+                let block_bottom = block_top + 40.0;
+                let player_left = centered_player.x;
+                let player_right = player_left + centered_player.w;
+                let player_top = centered_player.y;
+                let player_bottom = player_top + centered_player.h;
+
+                // Determine whether this tick crossed a vertical block face.
+                // The player must be inside the block vertically by more than
+                // `landing_margin`; otherwise it is just landing on the top (or
+                // bottom) face, or skimming along the seam between two blocks,
+                // and must not be classified as a side hit.
+                let horizontal_motion = movement_speed.get();
+                let vertical_overlap = player_bottom > block_top + landing_margin
+                    && player_top < block_bottom - landing_margin;
+                let horizontal_side_hit = vertical_overlap && if current_mode != "2" {
+                    player_right <= block_left
+                        && player_right + horizontal_motion >= block_left
+                } else if horizontal_motion >= 0.0 {
+                    player_right <= block_left
+                        && player_right + horizontal_motion >= block_left
+                } else {
+                    player_left >= block_right
+                        && player_left + horizontal_motion <= block_right
+                };
+
                 if current_mode == "2" {
                     if centered_player.overlaps(&Rect {
                         x: object.x as f32 - *world_offset,
@@ -121,13 +160,8 @@ pub fn hitbox_collision(
                     *touching_block_ceiling = false;
                 }
 
-                if centered_player.overlaps(&Rect {
-                    x: object.x as f32 - *world_offset + 80.0,
-                    y: obj_y as f32 + player_cam_y as f32 + 10.0,
-                    w: 3.0,
-                    h: 20.0,
-                }) {
-                    *is_on_ground = false;
+                if horizontal_side_hit {
+                    *kill_player = true;
                 }
             }
 
