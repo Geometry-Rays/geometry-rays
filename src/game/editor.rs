@@ -2,25 +2,30 @@ use macroquad::prelude::*;
 use crate::types::ObjectStruct;
 use crate::funcs::*;
 
+const CAMERA_KEY_SPEED: f32 = 60.0;
+
 pub fn keybind_handler(
     cam_pos_y: &mut f32,
     cam_pos_x: &mut f32,
-    object_grid: &mut Vec<ObjectStruct>
+    object_grid: &mut Vec<ObjectStruct>,
+    delta_time: f32
 ) {
+    let camera_step = CAMERA_KEY_SPEED * delta_time;
+
     if is_key_down(KeyCode::Up) {
-        *cam_pos_y += 1.0;
+        *cam_pos_y += camera_step;
     }
 
     if is_key_down(KeyCode::Down) {
-        *cam_pos_y -= 1.0;
+        *cam_pos_y -= camera_step;
     }
 
     if is_key_down(KeyCode::Left) {
-        *cam_pos_x -= 1.0;
+        *cam_pos_x -= camera_step;
     }
 
     if is_key_down(KeyCode::Right) {
-        *cam_pos_x += 1.0;
+        *cam_pos_x += camera_step;
     }
 
     if is_key_pressed(KeyCode::Delete) {

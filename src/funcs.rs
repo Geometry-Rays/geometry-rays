@@ -280,6 +280,15 @@ mod tests {
     }
 }
 
+pub fn lerp(from: f32, to: f32, t: f32) -> f32 {
+    from + (to - from) * t
+}
+
+fn smoothing_factor(rate: f32, delta_time: f32) -> f32 {
+    let decay_per_second = -60.0 * (1.0 - rate / 60.0).ln();
+    1.0 - (-decay_per_second * delta_time).exp()
+}
+
 pub fn draw_text_pro(
     text: &str,
     x: f32,
@@ -355,11 +364,11 @@ impl Button {
 
         // Update hover animation
         let target_scale = if is_hovered { 1.1 } else { 1.0 };
-        self.hover_scale += (target_scale - self.hover_scale) * (delta_time * 12.0);
+        self.hover_scale += (target_scale - self.hover_scale) * smoothing_factor(12.0, delta_time);
 
         // Update press animation
         let target_offset = if is_pressed { 4.0 } else { 0.0 };
-        self.press_offset += (target_offset - self.press_offset) * (delta_time * 15.0);
+        self.press_offset += (target_offset - self.press_offset) * smoothing_factor(15.0, delta_time);
 
         // Update color animation
         if is_hovered {
@@ -760,7 +769,11 @@ impl Timer {
     }
 
     pub fn update(&mut self) -> bool {
-        self.time += get_frame_time();
+        self.update_with_dt(get_frame_time())
+    }
+
+    pub fn update_with_dt(&mut self, delta_time: f32) -> bool {
+        self.time += delta_time;
         if self.time >= self.duration {
             self.time = 0.0;
             return true;

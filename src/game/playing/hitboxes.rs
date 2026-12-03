@@ -38,7 +38,8 @@ pub fn hitbox_collision(
     online_levels_beaten: &mut Vec<u16>,
     online_level_diff: u8,
     online_level_rated: bool,
-    level_id: u16
+    level_id: u16,
+    jump_held: bool
 ) {
     for object in obj_grid {
         let obj_y = ((game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0)) + 6.0;
@@ -171,7 +172,7 @@ pub fn hitbox_collision(
                     w: 60.0,
                     h: 60.0
                 }) {
-                    if *on_orb && (is_mouse_button_down(MouseButton::Left) || is_key_down(KeyCode::Space) || is_key_down(KeyCode::Up)) {
+                    if *on_orb && jump_held {
                         if object.id == 4 {
                             if gravity.get() > 0.0 {
                                 velocity_y.set(-13.0);
