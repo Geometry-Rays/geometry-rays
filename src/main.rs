@@ -2884,7 +2884,11 @@ async fn main() {
                 login_button.draw(false, None, 1.0, false, &font);
                 register_button.draw(false, None, 1.0, false, &font);
                 username_textbox.draw(&font);
+
+                let masked = "*".repeat(password_textbox.input.chars().count());
+                let real_password = std::mem::replace(&mut password_textbox.input, masked);
                 password_textbox.draw(&font);
+                password_textbox.input = real_password;
             }
 
             GameState::LevelUpload => {
