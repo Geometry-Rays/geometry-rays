@@ -47,9 +47,9 @@ pub fn physics_handle(
         *on_ground = true;
         *rotation = 0.0
     } else if player.y < ground_screen_y - 1.0 {
-        if is_key_down(KeyCode::Right) || current_mode == "1" {
+        if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) || current_mode == "1" {
             *rotation += 0.1 * time_scale
-        } else if is_key_down(KeyCode::Left) {
+        } else if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
             *rotation -= 0.1 * time_scale
         } else {
             *rotation = 0.0
@@ -57,9 +57,9 @@ pub fn physics_handle(
     }
 
     if current_mode == "2" {
-        if is_key_down(KeyCode::Left) {
+        if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
             *world_offset -= movement_speed * time_scale
-        } else if is_key_down(KeyCode::Right) {
+        } else if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) {
             *world_offset += movement_speed * time_scale
         }
     } else {
