@@ -521,6 +521,7 @@ async fn main() {
     let get_level_pack_url: String = format!("{}get-level-pack.php", main_url);
     let get_level_list_url: String = format!("{}get-level-list.php", main_url);
     let get_featured_url: String = format!("{}get-featured.php", main_url);
+    let author_search_url: String = format!("{}level-author-search.php", main_url);
 
     println!("Defining important game variables..");
     let game_state: Shared<GameState> = Shared::<GameState>(Rc::new(Cell::new(GameState::Menu)));
@@ -1721,6 +1722,37 @@ async fn main() {
                     }
                 }
 
+                if search_author_button.is_clicked() && !level_list_loading {
+                    level_list.clear();
+                    level_list_scroll = 0.0;
+                    level_list_loading = true;
+                    let author_url = author_search_url.clone();
+                    let creator = level_id_textbox.input.clone();
+                    let level_list_url = get_level_list_url.clone();
+                    let sender = level_list_sender.clone();
+                    std::thread::spawn(move || {
+                        let ids = ureq::get(author_url)
+                            .query("creator", &creator)
+                            .call()
+                            .and_then(|response| response.into_body().read_to_string())
+                            .unwrap_or_else(|error| format!("request_error:{error}"));
+                        let ids = ids.trim().to_string();
+                        let result = if ids.is_empty() || ids == "invalid_request" {
+                            ids
+                        } else {
+                            ureq::get(level_list_url)
+                                .query("ids", &ids)
+                                .call()
+                                .and_then(|response| response.into_body().read_to_string())
+                                .unwrap_or_else(|error| format!("request_error:{error}"))
+                        };
+                        let _ = sender.send(result);
+                    });
+                    back_button_destination = GameState::SearchPage;
+                    level_list_back_destination = GameState::SearchPage;
+                    game_state.0.set(GameState::LevelList);
+                }
+
                 level_id_textbox.input();
             }
 
@@ -2807,7 +2839,7 @@ async fn main() {
                     draw_text_pro(
                         &level_download_response,
                         game_width() / 2.0 - measure_text_ex(&level_download_response, 30, &font) / 2.0,
-                        game_height() / 2.0,
+                        (game_height() / 2.0) + 300.0,
                         30,
                         WHITE,
                         &font
