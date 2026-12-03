@@ -2113,20 +2113,50 @@ async fn main() {
             }
 
             GameState::LevelSelect => {
+                draw_rectangle_lines(
+                    (game_width() / 2.0) - (800.0 / 2.0),
+                    ((game_height() / 2.0) - (350.0 / 2.0)) - 50.0,
+                    800.0,
+                    350.0,
+                    40.0,
+                    WHITE
+                );
+
+                draw_text_pro(
+                    &format!("Level {}", &(current_level + 1).to_string()),
+                    game_width() / 2.0 - measure_text_ex(
+                        &format!("Level {}", &(current_level + 1).to_string()),
+                        35,
+                        &font
+                    ) / 2.0,
+                    50.0,
+                    35,
+                    menu_text_color,
+                    &font
+                );
+
                 draw_text_pro(
                     &format!("Creator: {}", &main_levels[current_level as usize].creator),
-                    10.0,
-                    game_height() - 35.0,
-                    15,
+                    game_width() / 2.0 - measure_text_ex(
+                        &format!("Creator: {}", &main_levels[current_level as usize].creator),
+                        35,
+                        &font
+                    ) / 2.0,
+                    game_height() - 100.0,
+                    35,
                     menu_text_color,
                     &font
                 );
 
                 draw_text_pro(
                     &format!("Artist: {}", &main_levels[current_level as usize].artist),
-                    10.0,
-                    game_height() - 10.0,
-                    15,
+                    game_width() / 2.0 - measure_text_ex(
+                        &format!("Artist: {}", &main_levels[current_level as usize].artist),
+                        35,
+                        &font
+                    ) / 2.0,
+                    game_height() - 35.0,
+                    35,
                     menu_text_color,
                     &font
                 );
@@ -2135,33 +2165,55 @@ async fn main() {
                     &main_levels[current_level as usize].name,
                     game_width() / 2.0 - measure_text_ex(
                         &main_levels[current_level as usize].name,
-                        25,
+                        35,
                         &font
                     ) / 2.0,
-                    100.0,
-                    25,
+                    (game_height() / 2.0) + 50.0,
+                    35,
                     menu_text_color,
                     &font
                 );
 
                 draw_text_pro(
                     &main_levels[current_level as usize].difficulty.to_string(),
-                    200.0,
-                    350.0,
+                    (game_width() / 2.0 - measure_text_ex(
+                        &main_levels[current_level as usize].difficulty.to_string(),
+                        35,
+                        &font
+                    ) / 2.0) - 20.0,
+                    game_height() - 165.0,
                     40,
                     menu_text_color,
                     &font
                 );
 
                 draw_texture_ex(
-                    &difficulties[main_levels[current_level as usize].difficulty as usize],
-                    0.0,
-                    40.0,
+                    &star_texture,
+                    ((game_width() / 2.0) - ((star_texture.width() * 0.13)) / 2.0) + 40.0,
+                    game_height() - 295.0,
                     WHITE,
                     DrawTextureParams {
                         dest_size: Some(vec2(
-                            400.0,
-                            400.0
+                            star_texture.width() * 0.13,
+                            star_texture.height() * 0.13
+                        )),
+                        source: None,
+                        rotation: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        pivot: None
+                    }
+                );
+
+                draw_texture_ex(
+                    &difficulties[main_levels[current_level as usize].difficulty as usize],
+                    (game_width() / 2.0) - 300.0,
+                    -50.0,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(
+                            600.0,
+                            600.0
                         )),
                         source: None,
                         rotation: 0.0,
