@@ -579,164 +579,28 @@ impl TextBox {
         self.rect = (self.rect_fn)();
 
         if self.is_clicked() {
-            self.active = true
+            self.active = true;
+            // Discard anything typed before this box had focus
+            while get_char_pressed().is_some() {}
         }
 
         if self.is_not_clicked() {
-            self.active = false
+            self.active = false;
         }
 
-        if is_key_pressed(KeyCode::Backspace) && self.input.len() > 0 && self.active {
+        if !self.active {
+            return;
+        }
+
+        if is_key_pressed(KeyCode::Backspace) {
             self.input.pop();
         }
 
-        if self.active && self.input.len() < self.max_length as usize {
-            if is_key_pressed(KeyCode::A) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'A' } else { 'a' });
-            }
+        while let Some(c) = get_char_pressed() {
+            let allowed = !c.is_control() || (c == ' ' && self.spaces_allowed);
 
-            else if is_key_pressed(KeyCode::B) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'B' } else { 'b' });
-            }
-
-            else if is_key_pressed(KeyCode::C) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'C' } else { 'c' });
-            }
-
-            else if is_key_pressed(KeyCode::D) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'D' } else { 'd' });
-            }
-
-            else if is_key_pressed(KeyCode::E) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'E' } else { 'e' });
-            }
-
-            else if is_key_pressed(KeyCode::F) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'F' } else { 'f' });
-            }
-
-            else if is_key_pressed(KeyCode::G) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'G' } else { 'g' });
-            }
-
-            else if is_key_pressed(KeyCode::H) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'H' } else { 'h' });
-            }
-
-            else if is_key_pressed(KeyCode::I) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'I' } else { 'i' });
-            }
-
-            else if is_key_pressed(KeyCode::J) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'J' } else { 'j' });
-            }
-
-            else if is_key_pressed(KeyCode::K) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'K' } else { 'k' });
-            }
-
-            else if is_key_pressed(KeyCode::L) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'L' } else { 'l' });
-            }
-
-            else if is_key_pressed(KeyCode::M) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'M' } else { 'm' });
-            }
-
-            else if is_key_pressed(KeyCode::N) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'N' } else { 'n' });
-            }
-
-            else if is_key_pressed(KeyCode::O) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'O' } else { 'o' });
-            }
-
-            else if is_key_pressed(KeyCode::P) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'P' } else { 'p' });
-            }
-
-            else if is_key_pressed(KeyCode::Q) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'Q' } else { 'q' });
-            }
-
-            else if is_key_pressed(KeyCode::R) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'R' } else { 'r' });
-            }
-
-            else if is_key_pressed(KeyCode::S) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'S' } else { 's' });
-            }
-
-            else if is_key_pressed(KeyCode::T) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'T' } else { 't' });
-            }
-
-            else if is_key_pressed(KeyCode::U) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'U' } else { 'u' });
-            }
-
-            else if is_key_pressed(KeyCode::V) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'V' } else { 'v' });
-            }
-
-            else if is_key_pressed(KeyCode::W) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'W' } else { 'w' });
-            }
-
-            else if is_key_pressed(KeyCode::X) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'X' } else { 'x' });
-            }
-
-            else if is_key_pressed(KeyCode::Y) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'Y' } else { 'y' });
-            }
-
-            else if is_key_pressed(KeyCode::Z) {
-                self.input.push(if is_key_down(KeyCode::LeftShift) { 'Z' } else { 'z' });
-            }
-
-            else if is_key_pressed(KeyCode::Space) && self.spaces_allowed {
-                self.input.push(' ');
-            }
-
-            else if is_key_pressed(KeyCode::Key1) {
-                self.input.push('1');
-            }
-
-            else if is_key_pressed(KeyCode::Key2) {
-                self.input.push('2');
-            }
-
-            else if is_key_pressed(KeyCode::Key3) {
-                self.input.push('3');
-            }
-
-            else if is_key_pressed(KeyCode::Key4) {
-                self.input.push('4');
-            }
-
-            else if is_key_pressed(KeyCode::Key5) {
-                self.input.push('5');
-            }
-
-            else if is_key_pressed(KeyCode::Key6) {
-                self.input.push('6');
-            }
-
-            else if is_key_pressed(KeyCode::Key7) {
-                self.input.push('7');
-            }
-
-            else if is_key_pressed(KeyCode::Key8) {
-                self.input.push('8');
-            }
-
-            else if is_key_pressed(KeyCode::Key9) {
-                self.input.push('9');
-            }
-
-            else if is_key_pressed(KeyCode::Key0) {
-                self.input.push('0');
+            if allowed && self.input.chars().count() < self.max_length as usize {
+                self.input.push(c);
             }
         }
     }
