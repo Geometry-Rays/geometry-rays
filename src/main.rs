@@ -1882,10 +1882,13 @@ async fn main() {
                 back_button.update(delta_time);
                 upload_button.update(delta_time);
 
-                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_difficulty > 0 {
+                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A))
+                && current_difficulty > 0
+                && !level_name_textbox.active && !level_desc_textbox.active {
                     current_difficulty -= 1;
                 } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)
-                && current_difficulty < 5 {
+                && current_difficulty < 5
+                && !level_name_textbox.active && !level_desc_textbox.active {
                     current_difficulty += 1;
                 }
 
