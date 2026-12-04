@@ -2488,7 +2488,9 @@ async fn main() {
                         draw_texture_ex(
                             &obj_types[&(object.id)].texture,
                             object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
-                            obj_y + 6.0 + draw_cam_y,
+                            obj_y
+                                + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 }
+                                + draw_cam_y,
                             WHITE,
                             DrawTextureParams {
                                 dest_size: Some(vec2(
