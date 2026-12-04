@@ -160,7 +160,7 @@ pub fn hitbox_collision(
                     *touching_block_ceiling = false;
                 }
 
-                if horizontal_side_hit {
+                if current_mode != "2" && horizontal_side_hit {
                     *kill_player = true;
                 }
             }
