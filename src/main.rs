@@ -337,7 +337,7 @@ async fn main() {
         || 55.0,
         "Level ID, Name, Or Creator",
         18,
-        6,
+        18,
         false,
     );
 
@@ -522,6 +522,7 @@ async fn main() {
     let get_level_list_url: String = format!("{}get-level-list.php", main_url);
     let get_featured_url: String = format!("{}get-featured.php", main_url);
     let author_search_url: String = format!("{}level-author-search.php", main_url);
+    let name_search_url: String = format!("{}level-name-search.php", main_url);
 
     println!("Defining important game variables..");
     let game_state: Shared<GameState> = Shared::<GameState>(Rc::new(Cell::new(GameState::Menu)));
@@ -1733,6 +1734,37 @@ async fn main() {
                     std::thread::spawn(move || {
                         let ids = ureq::get(author_url)
                             .query("creator", &creator)
+                            .call()
+                            .and_then(|response| response.into_body().read_to_string())
+                            .unwrap_or_else(|error| format!("request_error:{error}"));
+                        let ids = ids.trim().to_string();
+                        let result = if ids.is_empty() || ids == "invalid_request" {
+                            ids
+                        } else {
+                            ureq::get(level_list_url)
+                                .query("ids", &ids)
+                                .call()
+                                .and_then(|response| response.into_body().read_to_string())
+                                .unwrap_or_else(|error| format!("request_error:{error}"))
+                        };
+                        let _ = sender.send(result);
+                    });
+                    back_button_destination = GameState::SearchPage;
+                    level_list_back_destination = GameState::SearchPage;
+                    game_state.0.set(GameState::LevelList);
+                }
+
+                if search_name_button.is_clicked() && !level_list_loading {
+                    level_list.clear();
+                    level_list_scroll = 0.0;
+                    level_list_loading = true;
+                    let name_url = name_search_url.clone();
+                    let name = level_id_textbox.input.clone();
+                    let level_list_url = get_level_list_url.clone();
+                    let sender = level_list_sender.clone();
+                    std::thread::spawn(move || {
+                        let ids = ureq::get(name_url)
+                            .query("name", &name)
                             .call()
                             .and_then(|response| response.into_body().read_to_string())
                             .unwrap_or_else(|error| format!("request_error:{error}"));
