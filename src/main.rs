@@ -697,6 +697,8 @@ async fn main() {
         .await.expect("Failed to load ground texture");
     let star_texture = load_texture("./Resources/star.png")
         .await.expect("Failed to load star texture");
+    let downloads_texture = load_texture("./Resources/downloads.png")
+        .await.expect("Failed to load downloads texture");
     let logo_texture = load_texture("./Resources/logo.png")
         .await.expect("Failed to load logo texture");
 
@@ -2976,12 +2978,30 @@ async fn main() {
                 }
 
                 draw_text_pro(
-                    &format!("Downloads: {}", online_level_downloads),
-                    70.0,
+                    &format!("{}", online_level_downloads),
+                    175.0,
                     download_count_y_placement.into(),
                     20,
                     WHITE,
                     &font
+                );
+
+                draw_texture_ex(
+                    &downloads_texture,
+                    120.0,
+                    (download_count_y_placement - 30).into(),
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(
+                            star_texture.width() * 0.02,
+                            star_texture.height() * 0.02
+                        )),
+                        source: None,
+                        rotation: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        pivot: None
+                    }
                 );
 
                 draw_text_pro(
