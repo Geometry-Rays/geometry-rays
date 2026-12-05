@@ -35,7 +35,7 @@ pub fn parse_level_list_response(response: &str) -> Vec<OnlineLevelSummary> {
     response
         .split(';')
         .filter_map(|entry| {
-            let mut fields = entry.splitn(5, ':');
+            let mut fields = entry.splitn(6, ':');
             let id = fields.next()?.trim();
             let name = fields.next()?.trim();
             let creator = fields.next()?.trim();

@@ -538,22 +538,24 @@ async fn main() {
         true
     );
 
+    let version: &str = env!("CARGO_PKG_VERSION");
+
     // Url's for server requests
     let main_url = "https://georays.puppet57.xyz/php-code/".to_string();
-    let latest_version_url: String = format!("{}get-latest-version.php", main_url).to_string();
-    let download_url: String = format!("{}download-level.php", main_url);
+    let latest_version_url: String = format!("{}get-latest-version.php?ver={}", main_url, version).to_string();
+    let download_url: String = format!("{}download-level.php?ver={}", main_url, version);
     let upload_url: String = format!("{}upload-level.php", main_url).to_string();
     let login_url: String = format!("{}login.php", main_url);
     let register_url: String = format!("{}register.php", main_url).to_string();
-    let get_chat_url: String = format!("{}get-chats.php", main_url);
+    let get_chat_url: String = format!("{}get-chats.php?ver={}", main_url, version);
     let send_chat_url: String = format!("{}send-chat.php", main_url);
-    let level_packs_url: String = format!("{}level-packs.php", main_url);
-    let get_level_pack_url: String = format!("{}get-level-pack.php", main_url);
-    let get_level_list_url: String = format!("{}get-level-list.php", main_url);
-    let get_featured_url: String = format!("{}get-featured.php", main_url);
-    let get_recent_levels_url: String = format!("{}get-recent-levels.php", main_url);
-    let author_search_url: String = format!("{}level-author-search.php", main_url);
-    let name_search_url: String = format!("{}level-name-search.php", main_url);
+    let level_packs_url: String = format!("{}level-packs.php?ver={}", main_url, version);
+    let get_level_pack_url: String = format!("{}get-level-pack.php?ver={}", main_url, version);
+    let get_level_list_url: String = format!("{}get-level-list.php?ver={}&send-new-values=1", main_url, version);
+    let get_featured_url: String = format!("{}get-featured.php?ver={}", main_url, version);
+    let get_recent_levels_url: String = format!("{}get-recent-levels.php?ver={}", main_url, version);
+    let author_search_url: String = format!("{}level-author-search.php?ver={}", main_url, version);
+    let name_search_url: String = format!("{}level-name-search.php?ver={}", main_url, version);
 
     println!("Defining important game variables..");
     let game_state: Shared<GameState> = Shared::<GameState>(Rc::new(Cell::new(GameState::Menu)));
@@ -605,7 +607,8 @@ async fn main() {
     let mut level_options_type: u8 = 1;
 
     println!("Getting latest version...");
-    let version: &str = env!("CARGO_PKG_VERSION");
+    // Moved to right above the server endpoint variables
+    // let version: &str = env!("CARGO_PKG_VERSION");
     let level_version: &str = "F-ALPHA";
     let latest_version_result: Result<Response<ureq::Body>, ureq::Error> = ureq::get(latest_version_url)
         .query("fyre", "fyre")
@@ -857,6 +860,7 @@ async fn main() {
             .send_form([
                 ("user", &username),
                 ("pass", &password),
+                ("ver", &version.to_string()),
             ])
             .unwrap()
             .into_body()
@@ -1908,6 +1912,7 @@ async fn main() {
                         .send_form([
                             ("user", username_textbox.input.clone().as_str()),
                             ("pass", password_textbox.input.clone().as_str()),
+                            ("ver", version),
                         ])
                         .unwrap()
                         .into_body()
@@ -1928,6 +1933,7 @@ async fn main() {
                         .send_form([
                             ("user", username_textbox.input.clone().as_str()),
                             ("pass", password_textbox.input.clone().as_str()),
+                            ("ver", version),
                         ])
                         .unwrap()
                         .into_body()
@@ -1980,7 +1986,8 @@ async fn main() {
                             ("data", &level_data),
                             ("creator", &username),
                             ("pass", &password),
-                            ("diff", &current_difficulty.to_string())
+                            ("diff", &current_difficulty.to_string()),
+                            ("ver", version)
                         ])
                         .unwrap()
                         .into_body()
@@ -2016,7 +2023,8 @@ async fn main() {
                         .send_form([
                             ("user", username.clone()),
                             ("pass", password.clone()),
-                            ("msg", chat_textbox.input)
+                            ("msg", chat_textbox.input),
+                            ("ver", version.to_string())
                         ])
                         .unwrap()
                         .into_body()
