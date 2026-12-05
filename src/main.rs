@@ -827,6 +827,8 @@ async fn main() {
     let mut online_level_rated: bool = false;
     let mut online_level_creator: String = "".to_string();
     let mut online_level_downloads: String = "".to_string();
+    let mut online_level_likes: String = "".to_string();
+    let mut online_level_dislikes: String = "".to_string();
     let mut show_level_not_found: bool = false;
     let mut login_response: String = "".to_string();
     let mut level_upload_response: String = "".to_string();
@@ -1779,6 +1781,8 @@ async fn main() {
                             &mut online_level_rated,
                             &mut online_level_creator,
                             &mut online_level_downloads,
+                            &mut online_level_likes,
+                            &mut online_level_dislikes,
                             &mut online_level_data
                         );
 
@@ -2304,6 +2308,8 @@ async fn main() {
                             &mut online_level_rated,
                             &mut online_level_creator,
                             &mut online_level_downloads,
+                            &mut online_level_likes,
+                            &mut online_level_dislikes,
                             &mut online_level_data
                         );
 
@@ -3052,6 +3058,24 @@ async fn main() {
                     &online_level_desc,
                     game_width() / 2.0 - measure_text_ex(&online_level_desc, 20, &font) / 2.0,
                     game_height() / 2.0 + 100.0 + 35.0,
+                    20,
+                    WHITE,
+                    &font
+                );
+
+                draw_text_pro(
+                    &online_level_likes,
+                    565.0,
+                    game_height() as f32 / 2.0 + 300.0,
+                    20,
+                    WHITE,
+                    &font
+                );
+
+                draw_text_pro(
+                    &online_level_dislikes,
+                    695.0,
+                    game_height() as f32 / 2.0 + 300.0,
                     20,
                     WHITE,
                     &font
