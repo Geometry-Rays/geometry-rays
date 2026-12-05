@@ -42,7 +42,7 @@ pub fn parse_level_list_response(response: &str) -> Vec<OnlineLevelSummary> {
             let difficulty = fields.next()?.trim().parse::<u8>().ok()?;
             let rated = fields.next()?.trim() != "0";
 
-            if id.is_empty() || name.is_empty() || creator.is_empty() || difficulty > 10 {
+            if id.is_empty() || name.is_empty() || difficulty > 10 {
                 return None;
             }
 
