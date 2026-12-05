@@ -6,6 +6,7 @@ pub fn parse_level_download_response(
     online_level_diff: &mut u8,
     online_level_rated: &mut bool,
     online_level_creator: &mut String,
+    online_level_downloads: &mut String,
     online_level_data: &mut String
 ) {
     let level_download_result_parts: Vec<&str> = level_download_result.split(";;;;;").collect();
@@ -15,6 +16,7 @@ pub fn parse_level_download_response(
     *online_level_name = name_desc[0].to_string();
     *online_level_desc = name_desc[1].to_string();
     *online_level_diff = name_desc[2].parse().unwrap();
+    *online_level_downloads = name_desc[5].to_string();
     if name_desc.len() > 4 {
         *online_level_creator = name_desc[4].parse().unwrap();
     } else {

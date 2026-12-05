@@ -765,6 +765,7 @@ async fn main() {
     let mut online_level_diff: u8 = 0;
     let mut online_level_rated: bool = false;
     let mut online_level_creator: String = "".to_string();
+    let mut online_level_downloads: String = "".to_string();
     let mut show_level_not_found: bool = false;
     let mut login_response: String = "".to_string();
     let mut level_upload_response: String = "".to_string();
@@ -1712,6 +1713,7 @@ async fn main() {
                             &mut online_level_diff,
                             &mut online_level_rated,
                             &mut online_level_creator,
+                            &mut online_level_downloads,
                             &mut online_level_data
                         );
 
@@ -2172,6 +2174,7 @@ async fn main() {
                             &mut online_level_diff,
                             &mut online_level_rated,
                             &mut online_level_creator,
+                            &mut online_level_downloads,
                             &mut online_level_data
                         );
 
