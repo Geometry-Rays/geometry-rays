@@ -833,6 +833,8 @@ async fn main() {
     let mut login_response: String = "".to_string();
     let mut level_upload_response: String = "".to_string();
     let mut send_chat_response: String = "".to_string();
+    let mut level_rating_response: String = "".to_string();
+    let mut level_rating_response_timer: f32 = 0.0;
 
     let save_file: String = std::fs::read_to_string(&save_path)
         .expect("Failed to load save file");
@@ -1923,6 +1925,13 @@ async fn main() {
                 like_button.update(delta_time);
                 dislike_button.update(delta_time);
 
+                if level_rating_response_timer > 0.0 {
+                    level_rating_response_timer = (level_rating_response_timer - delta_time).max(0.0);
+                    if level_rating_response_timer == 0.0 {
+                        level_rating_response.clear();
+                    }
+                }
+
                 if back_button.is_clicked() {
                     game_state.0.set(back_button_destination);
                 }
@@ -1954,6 +1963,43 @@ async fn main() {
                     } else {
                         println!("Problem loading level: {}", load_level_result);
                     }
+                }
+
+                let ratemode = if like_button.is_clicked() {
+                    Some("1")
+                } else if dislike_button.is_clicked() {
+                    Some("-1")
+                } else {
+                    None
+                };
+
+                if let Some(ratemode) = ratemode {
+                    level_rating_response = match ureq::post("https://georays.puppet57.xyz/php-code/like-dislike.php")
+                        .send_form([
+                            ("user", username.as_str()),
+                            ("pass", password.as_str()),
+                            ("id", level_id_textbox.input.as_str()),
+                            ("ratemode", ratemode),
+                            ("ver", version),
+                        ]) {
+                        Ok(response) => response.into_body().read_to_string()
+                            .unwrap_or_else(|error| format!("Request failed: {error}")),
+                        Err(error) => format!("Request failed: {error}"),
+                    };
+                    if level_rating_response == "Level Liked!" {
+                        online_level_likes = online_level_likes
+                            .parse::<u32>()
+                            .unwrap_or(0)
+                            .saturating_add(1)
+                            .to_string();
+                    } else if level_rating_response == "Level Disliked!" {
+                        online_level_dislikes = online_level_dislikes
+                            .parse::<u32>()
+                            .unwrap_or(0)
+                            .saturating_add(1)
+                            .to_string();
+                    }
+                    level_rating_response_timer = 3.0;
                 }
             }
 
@@ -3183,6 +3229,17 @@ async fn main() {
                     false,
                     &font
                 );
+
+                if !level_rating_response.is_empty() {
+                    draw_text_pro(
+                        &level_rating_response,
+                        game_width() / 2.0 - measure_text_ex(&level_rating_response, 20, &font) / 2.0,
+                        game_height() / 2.0 + 330.0,
+                        20,
+                        WHITE,
+                        &font
+                    );
+                }
             }
 
             GameState::AccountPage => {
