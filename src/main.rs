@@ -383,6 +383,26 @@ async fn main() {
         false
     );
 
+    let mut like_button = Button::new(
+        || 525.0,
+        || game_height() as f32 / 2.0 + 170.0,
+        || 100.0,
+        || 100.0,
+        "Like",
+        20,
+        false
+    );
+
+    let mut dislike_button = Button::new(
+        || 655.0,
+        || game_height() as f32 / 2.0 + 170.0,
+        || 100.0,
+        || 100.0,
+        "Like",
+        20,
+        false
+    );
+
     let mut account_button = Button::new(
         || game_width() - 210.0,
         || 10.0,
@@ -734,6 +754,10 @@ async fn main() {
         .await.expect("Failed to load star texture");
     let downloads_texture = load_texture("./Resources/downloads.png")
         .await.expect("Failed to load downloads texture");
+    let like_texture = load_texture("./Resources/like.png")
+        .await.expect("Failed to load like texture");
+    let dislike_texture = load_texture("./Resources/dislike.png")
+        .await.expect("Failed to load dislike texture");
     let logo_texture = load_texture("./Resources/logo.png")
         .await.expect("Failed to load logo texture");
 
@@ -1892,6 +1916,8 @@ async fn main() {
             GameState::LevelPage => {
                 back_button.update(delta_time);
                 level_play_button.update(delta_time);
+                like_button.update(delta_time);
+                dislike_button.update(delta_time);
 
                 if back_button.is_clicked() {
                     game_state.0.set(back_button_destination);
@@ -3119,6 +3145,20 @@ async fn main() {
 
                 back_button.draw(false, None, 1.0, false, &font);
                 level_play_button.draw(false, None, 1.0, false, &font);
+                like_button.draw(
+                    true,
+                    Some(&&like_texture),
+                    0.07,
+                    false,
+                    &font
+                );
+                dislike_button.draw(
+                    true,
+                    Some(&&dislike_texture),
+                    0.07,
+                    false,
+                    &font
+                );
             }
 
             GameState::AccountPage => {
