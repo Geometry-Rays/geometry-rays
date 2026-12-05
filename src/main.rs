@@ -301,7 +301,7 @@ async fn main() {
     );
 
     let mut level_download_button = Button::new(
-        || (game_width() / 2.0) - (200.0 / 2.0),
+        || (game_width() / 2.0) - (200.0 / 2.0) - 220.0,
         || (game_height() / 2.0) - (55.0 / 2.0),
         || 200.0,
         || 75.0,
@@ -312,7 +312,7 @@ async fn main() {
 
     let mut search_name_button = Button::new(
         || (game_width() / 2.0) - (200.0 / 2.0),
-        || (game_height() / 2.0) - (55.0 / 2.0) + 80.0,
+        || (game_height() / 2.0) - (55.0 / 2.0),
         || 200.0,
         || 75.0,
         "Search Name",
@@ -321,11 +321,41 @@ async fn main() {
     );
 
     let mut search_author_button = Button::new(
-        || (game_width() / 2.0) - (200.0 / 2.0),
-        || (game_height() / 2.0) - (55.0 / 2.0) + 160.0,
+        || (game_width() / 2.0) - (200.0 / 2.0) + 220.0,
+        || (game_height() / 2.0) - (55.0 / 2.0),
         || 200.0,
         || 75.0,
         "Search Author",
+        15,
+        false
+    );
+
+    let mut recent_button = Button::new(
+        || (game_width() / 2.0) - (200.0 / 2.0),
+        || (game_height() / 2.0) - (55.0 / 2.0) + 95.0,
+        || 200.0,
+        || 75.0,
+        "Recent Levels",
+        15,
+        false
+    );
+
+    let mut most_likes_button = Button::new(
+        || (game_width() / 2.0) - (200.0 / 2.0) + 220.0,
+        || (game_height() / 2.0) - (55.0 / 2.0) + 95.0,
+        || 200.0,
+        || 75.0,
+        "Likes",
+        15,
+        false
+    );
+
+    let mut most_downloads_button = Button::new(
+        || (game_width() / 2.0) - (200.0 / 2.0) - 220.0,
+        || (game_height() / 2.0) - (55.0 / 2.0) + 95.0,
+        || 200.0,
+        || 75.0,
+        "Downloads",
         15,
         false
     );
@@ -1692,6 +1722,9 @@ async fn main() {
                 level_download_button.update(delta_time);
                 search_name_button.update(delta_time);
                 search_author_button.update(delta_time);
+                recent_button.update(delta_time);
+                most_downloads_button.update(delta_time);
+                most_likes_button.update(delta_time);
 
                 if back_button.is_clicked() {
                     show_level_not_found = false;
@@ -2892,6 +2925,9 @@ async fn main() {
                 level_download_button.draw(false, None, 1.0, false, &font);
                 search_name_button.draw(false, None, 1.0, false, &font);
                 search_author_button.draw(false, None, 1.0, false, &font);
+                recent_button.draw(false, None, 1.0, false, &font);
+                most_downloads_button.draw(false, None, 1.0, false, &font);
+                most_likes_button.draw(false, None, 1.0, false, &font);
                 level_id_textbox.draw(&font);
             }
 
