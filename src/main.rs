@@ -2944,7 +2944,9 @@ async fn main() {
                     }
                 );
 
+                let mut download_count_y_placement: u16 = 300;
                 if online_level_rated {
+                    download_count_y_placement = 340;
                     draw_text_pro(
                         &format!("{}", online_level_diff),
                         175.0,
@@ -2972,6 +2974,15 @@ async fn main() {
                         }
                     );
                 }
+
+                draw_text_pro(
+                    &format!("Downloads: {}", online_level_downloads),
+                    70.0,
+                    download_count_y_placement.into(),
+                    20,
+                    WHITE,
+                    &font
+                );
 
                 draw_text_pro(
                     &online_level_creator,
