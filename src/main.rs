@@ -2416,7 +2416,9 @@ async fn main() {
                     let (mouse_x, mouse_y) = game_mouse_position();
                     if mouse_x >= 170.0 && mouse_x <= game_width() - 40.0
                     && mouse_y >= viewport_y && mouse_y <= viewport_y + viewport_height {
-                        level_list_scroll = (level_list_scroll - mouse_wheel().1 * 35.0)
+                        // Wheel deltas vary by platform and device. A small fixed
+                        // step keeps a wheel notch from skipping several levels.
+                        level_list_scroll = (level_list_scroll - mouse_wheel().1.signum() * 35.0)
                             .clamp(0.0, max_scroll);
                     }
                 }
