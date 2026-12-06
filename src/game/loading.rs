@@ -92,8 +92,11 @@ pub fn load_level(
             let mut object_values: HashMap<&str, &str> = HashMap::new();
 
             for pair in object_data {
-                let key: &str = pair.split(":").collect::<Vec<&str>>()[0];
-                let value: &str = pair.split(":").collect::<Vec<&str>>()[1];
+                let Some((key, value)) = pair.split_once(':') else {
+                    continue;
+                };
+                let key = key.trim();
+                let value = value.trim();
 
                 object_values.insert(key, value);
             }
@@ -104,13 +107,13 @@ pub fn load_level(
                 properties_vec = object_values["props"].split(",").collect();
             }
 
-            let id: u16 = object_values["id"].parse().unwrap();
+            let id: u16 = object_values["id"].trim().parse().unwrap();
             obj_grid.push(ObjectStruct {
-                x: object_values["x"].parse().unwrap(),
-                y: object_values["y"].parse().unwrap(),
-                rotation: object_values["rot"].parse().unwrap(),
-                no_touch: object_values.get("no_touch").and_then(|value| value.parse().ok()).unwrap_or(0),
-                hide: object_values.get("hide").and_then(|value| value.parse().ok()).unwrap_or(0),
+                x: object_values["x"].trim().parse().unwrap(),
+                y: object_values["y"].trim().parse().unwrap(),
+                rotation: object_values["rot"].trim().parse().unwrap(),
+                no_touch: object_values.get("no_touch").and_then(|value| value.trim().parse().ok()).unwrap_or(0),
+                hide: object_values.get("hide").and_then(|value| value.trim().parse().ok()).unwrap_or(0),
                 id,
                 selected: false,
                 properties: if id == 23 {
@@ -135,7 +138,7 @@ pub fn load_level(
             if xyrid.len() < if level_version == "BETA" { 4 } else { 6 } {
                 continue;
             }
-            let obj_id_whar: u16 = if level_version == "BETA" { xyrid[3].parse().unwrap() } else { xyrid[5].parse().unwrap() };
+            let obj_id_whar: u16 = if level_version == "BETA" { xyrid[3].trim().parse().unwrap() } else { xyrid[5].trim().parse().unwrap() };
 
             let obj_id: u16 = if obj_id_whar == 20 {
                 17
@@ -151,11 +154,11 @@ pub fn load_level(
 
             if !parts[1].is_empty() {
                 obj_grid.push(ObjectStruct {
-                    y: xyrid[0].parse::<i32>().unwrap(),
-                    x: xyrid[1].parse::<i32>().unwrap(),
-                    rotation: xyrid[2].parse::<i16>().unwrap(),
-                    no_touch: if level_version == "BETA" { 0 } else { xyrid[3].parse().unwrap() },
-                    hide: if level_version == "BETA" { 0 } else { xyrid[4].parse().unwrap() },
+                    y: xyrid[0].trim().parse::<i32>().unwrap(),
+                    x: xyrid[1].trim().parse::<i32>().unwrap(),
+                    rotation: xyrid[2].trim().parse::<i16>().unwrap(),
+                    no_touch: if level_version == "BETA" { 0 } else { xyrid[3].trim().parse().unwrap() },
+                    hide: if level_version == "BETA" { 0 } else { xyrid[4].trim().parse().unwrap() },
                     id: obj_id,
                     selected: false,
                     properties: if obj_id == 23 && level_version != "BETA" {Some(
