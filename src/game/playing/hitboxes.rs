@@ -322,7 +322,7 @@ pub fn hitbox_collision(
                 let trigger_right = trigger_left + 40.0;
                 let previous_player_left = centered_player.x + previous_world_offset;
                 let current_player_left = centered_player.x + current_world_offset;
-                let previous_player_right = previous_player_left + centered_player.w;
+                // let previous_player_right = previous_player_left + centered_player.w;
                 let current_player_right = current_player_left + centered_player.w;
                 let crossed_trigger = current_player_right >= trigger_left
                     && previous_player_left <= trigger_right;
