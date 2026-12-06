@@ -154,6 +154,18 @@ async fn main() {
         false
     );
 
+    let mut clear_level_button = Button::new(
+        || game_width() - 240.0,
+        || game_height() - 80.0,
+        || 230.0,
+        || 70.0,
+        "Clear Editor Level",
+        15,
+        false
+    );
+    let mut clear_level_confirmation_timer = 0.0_f32;
+    let mut clear_level_deleted_message = false;
+
     let mut build_tab_button = Button::new(
         || 15.0,
         || game_height() - 190.0,
@@ -1347,6 +1359,12 @@ async fn main() {
             GameState::CreatorMenu => {
                 back_button.update(delta_time);
                 editor_keybinds_button.update(delta_time);
+                clear_level_button.update(delta_time);
+                clear_level_confirmation_timer =
+                    (clear_level_confirmation_timer - delta_time).max(0.0);
+                if clear_level_confirmation_timer == 0.0 {
+                    clear_level_deleted_message = false;
+                }
 
                 featured_button.update(delta_time);
                 create_button.update(delta_time);
@@ -1388,6 +1406,17 @@ async fn main() {
 
                 if editor_keybinds_button.is_clicked() {
                     game_state.0.set(GameState::EditorKeybinds);
+                }
+
+                if clear_level_button.is_clicked() {
+                    if clear_level_confirmation_timer > 0.0 {
+                        let _ = std::fs::write(&level_path, default_level);
+                        clear_level_confirmation_timer = 3.0;
+                        clear_level_deleted_message = true;
+                    } else {
+                        clear_level_confirmation_timer = 3.0;
+                        clear_level_deleted_message = false;
+                    }
                 }
 
                 if create_button.is_clicked() {
@@ -2833,6 +2862,26 @@ async fn main() {
             GameState::CreatorMenu => {
                 back_button.draw(false, None, 1.0, false, &font);
                 editor_keybinds_button.draw(false, None, 1.0, false, &font);
+                clear_level_button.draw(false, None, 1.0, false, &font);
+                if clear_level_confirmation_timer > 0.0 {
+                    let prompt = if clear_level_deleted_message {
+                        "Level Deleted"
+                    } else {
+                        "Click again to delete level"
+                    };
+                    let prompt_size = measure_text(prompt, Some(&font), 20, 1.0);
+                    draw_text_ex(
+                        prompt,
+                        clear_level_button.rect.x + (clear_level_button.rect.w - prompt_size.width) / 2.0,
+                        clear_level_button.rect.y - 10.0,
+                        TextParams {
+                            font: Some(&font),
+                            font_size: 20,
+                            color: if clear_level_deleted_message { RED } else { WHITE },
+                            ..Default::default()
+                        },
+                    );
+                }
                 featured_button.draw(false, None, 1.0, false, &font);
                 create_button.draw(false, None, 1.0, false, &font);
                 search_button.draw(false, None, 1.0, false, &font);
