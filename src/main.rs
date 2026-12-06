@@ -595,6 +595,7 @@ async fn main() {
     let get_featured_url: String = format!("{}get-featured.php?ver={}", main_url, version);
     let get_recent_levels_url: String = format!("{}get-recent-levels.php?ver={}", main_url, version);
     let get_most_downloaded_url: String = format!("{}get-most-downloaded.php?ver={}", main_url, version);
+    let get_most_liked_url: String = format!("{}get-most-liked.php?ver={}", main_url, version);
     let author_search_url: String = format!("{}level-author-search.php?ver={}", main_url, version);
     let name_search_url: String = format!("{}level-name-search.php?ver={}", main_url, version);
 
@@ -1938,6 +1939,35 @@ async fn main() {
                     level_list_scroll = 0.0;
                     level_list_loading = true;
                     let url = get_most_downloaded_url.clone();
+                    let level_list_url = get_level_list_url.clone();
+                    let sender = level_list_sender.clone();
+                    std::thread::spawn(move || {
+                        let ids = ureq::get(url)
+                            .call()
+                            .and_then(|response| response.into_body().read_to_string())
+                            .unwrap_or_else(|error| format!("request_error:{error}"));
+                        let ids = ids.trim().to_string();
+                        let result = if ids.is_empty() || ids == "invalid_request" {
+                            ids
+                        } else {
+                            ureq::get(level_list_url)
+                                .query("ids", &ids)
+                                .call()
+                                .and_then(|response| response.into_body().read_to_string())
+                                .unwrap_or_else(|error| format!("request_error:{error}"))
+                        };
+                        let _ = sender.send(result);
+                    });
+                    back_button_destination = GameState::SearchPage;
+                    level_list_back_destination = GameState::SearchPage;
+                    game_state.0.set(GameState::LevelList);
+                }
+
+                if most_likes_button.is_clicked() && !level_list_loading {
+                    level_list.clear();
+                    level_list_scroll = 0.0;
+                    level_list_loading = true;
+                    let url = get_most_liked_url.clone();
                     let level_list_url = get_level_list_url.clone();
                     let sender = level_list_sender.clone();
                     std::thread::spawn(move || {
