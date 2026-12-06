@@ -1001,6 +1001,7 @@ async fn main() {
     let frame_clock: std::time::Instant = std::time::Instant::now();
     let mut next_frame_time: f64 = 0.0;
     let mut was_playing: bool = false;
+    let mut previous_game_state: GameState = GameState::Menu;
     let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
@@ -1049,6 +1050,21 @@ async fn main() {
         if !matches!(game_state.0.get(), GameState::Playing) {
             run_mod_loops();
         }
+
+        let current_game_state = game_state.0.get();
+        let is_editor_flow = |state: GameState| matches!(
+            state,
+            GameState::Editor | GameState::LevelSettings | GameState::LevelUpload
+        );
+        if matches!(current_game_state, GameState::Editor)
+        && !is_editor_flow(previous_game_state) {
+            stop_audio(&sink);
+        } else if is_editor_flow(previous_game_state)
+        && !is_editor_flow(current_game_state)
+        && !matches!(current_game_state, GameState::Playing) {
+            play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
+        }
+        previous_game_state = current_game_state;
 
         match game_state.0.get() {
             GameState::Menu => {
