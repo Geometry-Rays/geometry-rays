@@ -53,6 +53,9 @@ pub fn hitbox_collision(
     let landing_margin = incoming_velocity_y.abs() + 5.0;
 
     for object in obj_grid {
+        if object.no_touch != 0 {
+            continue;
+        }
         let obj_y = ((game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0)) + 6.0;
 
         match object.id {
@@ -332,6 +335,9 @@ pub fn hitbox_draw(
     player_cam_y: f32,
 ) {
     for object in obj_grid {
+        if object.no_touch != 0 {
+            continue;
+        }
         let obj_y = ((game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0)) + 6.0;
         if object.id == 1 {
             draw_rectangle_lines(

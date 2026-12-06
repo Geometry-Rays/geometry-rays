@@ -224,6 +224,26 @@ async fn main() {
         false
     );
 
+    let mut no_touch_button = Button::new(
+        || game_width() - 240.0,
+        || 350.0,
+        || 100.0,
+        || 75.0,
+        "No Touch",
+        13,
+        true
+    );
+
+    let mut hide_button = Button::new(
+        || game_width() - 120.0,
+        || 350.0,
+        || 100.0,
+        || 75.0,
+        "Hide",
+        13,
+        true
+    );
+
     let mut editor_playtest_button = Button::new(
         || 20.0,
         || 50.0,
@@ -1418,6 +1438,30 @@ async fn main() {
                 editor_options_button.update(delta_time);
                 editor_upload_button.update(delta_time);
                 edit_obj_button.update(delta_time);
+                no_touch_button.update(delta_time);
+                hide_button.update(delta_time);
+
+                let selected_index = obj_grid.iter().position(|object| object.selected);
+                no_touch_button.is_disabled = selected_index.is_none();
+                hide_button.is_disabled = selected_index.is_none();
+                if let Some(index) = selected_index {
+                    no_touch_button.text = (if obj_grid[index].no_touch == 0 { "No Touch: Off" } else { "No Touch: On" }).to_string();
+                    hide_button.text = (if obj_grid[index].hide == 0 { "Hide: Off" } else { "Hide: On" }).to_string();
+                } else {
+                    no_touch_button.text = "No Touch".to_string();
+                    hide_button.text = "Hide".to_string();
+                }
+
+                if no_touch_button.is_clicked() {
+                    if let Some(index) = selected_index {
+                        obj_grid[index].no_touch = 1 - obj_grid[index].no_touch.min(1);
+                    }
+                }
+                if hide_button.is_clicked() {
+                    if let Some(index) = selected_index {
+                        obj_grid[index].hide = 1 - obj_grid[index].hide.min(1);
+                    }
+                }
                 build_tab_button.update(delta_time);
                 edit_tab_button.update(delta_time);
                 editor_playtest_button.update(delta_time);
@@ -1531,7 +1575,9 @@ async fn main() {
                 && !editor_save_button.rect.contains(game_mouse_position().into())
                 && !editor_options_button.rect.contains(game_mouse_position().into())
                 && !editor_upload_button.rect.contains(game_mouse_position().into())
-                && !edit_obj_button.rect.contains(game_mouse_position().into()) {
+                && !edit_obj_button.rect.contains(game_mouse_position().into())
+                && !no_touch_button.rect.contains(game_mouse_position().into())
+                && !hide_button.rect.contains(game_mouse_position().into()) {
                     editor::object_ped(
                         &mut obj_grid,
                         snapped_x,
@@ -2667,7 +2713,7 @@ async fn main() {
                 for object in &obj_grid {
                     let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
 
-                    if !hidden_obj_types.contains(&object.id) {
+                    if object.hide == 0 && !hidden_obj_types.contains(&object.id) {
                         let rotation_f32: f32 = object.rotation as f32;
                         draw_texture_ex(
                             &obj_types[&(object.id)].texture,
@@ -2811,7 +2857,7 @@ async fn main() {
                         &obj_types[&(object.id)].texture,
                         object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - cam_pos_x * 5.0,
                         obj_y + cam_pos_y * 5.0,
-                        if object.selected { GREEN } else { WHITE },
+                        if object.selected { GREEN } else if object.hide != 0 { Color::from_rgba(0, 0, 0, 0) } else { WHITE },
                         DrawTextureParams {
                             dest_size: Some(vec2(
                                 obj_types[&(object.id)].texture.width() * if object.id == 17
@@ -2966,6 +3012,8 @@ async fn main() {
                 editor_options_button.draw(false, None, 1.0, false, &font);
                 editor_upload_button.draw(false, None, 1.0, false, &font);
                 edit_obj_button.draw(false, None, 1.0, false, &font);
+                no_touch_button.draw(false, None, 1.0, false, &font);
+                hide_button.draw(false, None, 1.0, false, &font);
                 build_tab_button.draw(false, None, 1.0, false, &font);
                 edit_tab_button.draw(false, None, 1.0, false, &font);
                 editor_playtest_button.draw(false, None, 1.0, false, &font);

@@ -100,19 +100,20 @@ pub fn load_level(
 
             let mut properties_vec: Vec<&str> = vec![];
 
-            if object_values["id"] == "23" {
+            if object_values.get("id") == Some(&"23") {
                 properties_vec = object_values["props"].split(",").collect();
             }
 
+            let id: u16 = object_values["id"].parse().unwrap();
             obj_grid.push(ObjectStruct {
                 x: object_values["x"].parse().unwrap(),
                 y: object_values["y"].parse().unwrap(),
                 rotation: object_values["rot"].parse().unwrap(),
-                no_touch: 0,
-                hide: 0,
-                id: object_values["id"].parse().unwrap(),
+                no_touch: object_values.get("no_touch").and_then(|value| value.parse().ok()).unwrap_or(0),
+                hide: object_values.get("hide").and_then(|value| value.parse().ok()).unwrap_or(0),
+                id,
                 selected: false,
-                properties: if object_values["id"] == "23" {
+                properties: if id == 23 {
                     Some(
                         vec![
                             properties_vec[0].to_string(),
@@ -131,6 +132,9 @@ pub fn load_level(
 
         for object in legacy_objects {
             let xyrid: Vec<&str> = object.split(':').collect();
+            if xyrid.len() < if level_version == "BETA" { 4 } else { 6 } {
+                continue;
+            }
             let obj_id_whar: u16 = if level_version == "BETA" { xyrid[3].parse().unwrap() } else { xyrid[5].parse().unwrap() };
 
             let obj_id: u16 = if obj_id_whar == 20 {
