@@ -41,6 +41,18 @@ pub fn hitbox_collision(
     level_id: u16,
     jump_held: bool
 ) {
+    // `world_offset` has already advanced during this tick. Keep the previous
+    // value so narrow triggers are still detected when the player moves past
+    // them in a single high-speed tick.
+    thread_local! {
+        static PREVIOUS_WORLD_OFFSET: Cell<Option<f32>> = const { Cell::new(None) };
+    }
+    let current_world_offset = *world_offset;
+    let previous_world_offset = PREVIOUS_WORLD_OFFSET.with(|previous| {
+        let old = previous.get().unwrap_or(current_world_offset);
+        previous.set(Some(current_world_offset));
+        old
+    });
     // Snapshot of the vertical speed at the start of the tick. The block branch
     // below sets velocity_y to 0.0 when it lands the player, so reading the live
     // value for later blocks in the same loop would under-estimate how far the
@@ -169,9 +181,11 @@ pub fn hitbox_collision(
             }
 
             3 | 21 => {
+                let pad_rotation = object.rotation.rem_euclid(360);
+                let pad_contact_y = if pad_rotation == 180 { obj_y } else { obj_y + 35.0 };
                 if centered_player.overlaps( &Rect {
                     x: object.x as f32 - *world_offset,
-                    y: obj_y as f32 + player_cam_y as f32 + 35.0,
+                    y: pad_contact_y as f32 + player_cam_y as f32,
                     w: 40.0,
                     h: 5.0
                 }) {
@@ -183,9 +197,10 @@ pub fn hitbox_collision(
                                 velocity_y.set(15.0)
                             }
                         } else if object.id == 21 {
-                            // *gravity = -*gravity;
-
-                            if gravity.get() > 0.0 {
+                            // Upright gravity pads set inverted gravity; upside-down
+                            // pads set normal gravity, regardless of prior gravity.
+                            let normalized_rotation = object.rotation.rem_euclid(360);
+                            if normalized_rotation == 0 {
                                 velocity_y.set(-7.0);
                                 gravity.set(-default_gravity);
                                 jump_force.set(-default_jump_force);
@@ -303,12 +318,16 @@ pub fn hitbox_collision(
             }
 
             23 => {
-                if centered_player.overlaps(&Rect {
-                    x: object.x as f32 - *world_offset,
-                    y: obj_y + player_cam_y,
-                    w: 40.0,
-                    h: 40.0
-                }) {
+                let trigger_left = object.x as f32;
+                let trigger_right = trigger_left + 40.0;
+                let previous_player_left = centered_player.x + previous_world_offset;
+                let current_player_left = centered_player.x + current_world_offset;
+                let previous_player_right = previous_player_left + centered_player.w;
+                let current_player_right = current_player_left + centered_player.w;
+                let crossed_trigger = current_player_right >= trigger_left
+                    && previous_player_left <= trigger_right;
+
+                if crossed_trigger {
                     let red: u8 = object.properties.clone().unwrap()[0].parse().unwrap();
                     let green: u8 = object.properties.clone().unwrap()[1].parse().unwrap();
                     let blue: u8 = object.properties.clone().unwrap()[2].parse().unwrap();

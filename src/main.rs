@@ -774,6 +774,7 @@ async fn main() {
 
     let mut cc_1001: Color = Color::new(0.0, 0.0, 0.2, 1.0);
     let mut cc_1002: Color = Color::new(0.0, 0.0, 0.3, 1.0);
+    let mut playing_start_colors: (Color, Color) = (cc_1001, cc_1002);
     let mut cc_1003: Color = GREEN;
 
     println!("Loading textures...");
@@ -1131,6 +1132,7 @@ async fn main() {
             GameState::Playing => {
                 if !was_playing {
                     // Just entered the level, start from a clean slate
+                    playing_start_colors = (cc_1001, cc_1002);
                     tick_accumulator = 0.0;
                     mod_tick_progress = 0.0;
                     jump_press_pending = false;
@@ -1149,6 +1151,8 @@ async fn main() {
                 if is_key_pressed(KeyCode::Backspace) || is_key_pressed(KeyCode::B) {
                     player.y = game_height() / 1.15;
                     world_offset = 0.0;
+                    cc_1001 = playing_start_colors.0;
+                    cc_1002 = playing_start_colors.1;
                     current_gamemode = GameMode::Cube;
                     cc_1003 = GREEN;
                     velocity_y.0.set(0.0);
@@ -1639,6 +1643,8 @@ async fn main() {
 
                 if back_button.is_clicked() {
                     world_offset = 0.0;
+                    cc_1001 = playing_start_colors.0;
+                    cc_1002 = playing_start_colors.1;
                     current_gamemode = GameMode::Cube;
                     cc_1003 = GREEN;
                     velocity_y.0.set(0.0);
