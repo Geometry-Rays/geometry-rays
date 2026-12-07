@@ -2210,9 +2210,9 @@ async fn main() {
                 && current_difficulty > 0
                 && !level_name_textbox.active && !level_desc_textbox.active {
                     current_difficulty -= 1;
-                } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)
+                } else if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D))
                 && current_difficulty < 5
-                && !level_name_textbox.active && !level_desc_textbox.active {
+                && (!level_name_textbox.active && !level_desc_textbox.active) {
                     current_difficulty += 1;
                 }
 
