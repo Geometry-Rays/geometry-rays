@@ -32,7 +32,8 @@ pub fn physics_handle(
     || is_key_down(macroquad::input::KeyCode::Right) {
         if gravity.get() < 0.0 {
             if is_key_down(macroquad::input::KeyCode::D)
-            || is_key_down(macroquad::input::KeyCode::Right) {
+            || is_key_down(macroquad::input::KeyCode::Right)
+            || current_mode == "1" {
                 *rotation -= 2.0_f32.to_radians();
             } else if is_key_down(macroquad::input::KeyCode::A)
             || is_key_down(macroquad::input::KeyCode::Left) {
@@ -40,7 +41,8 @@ pub fn physics_handle(
             }
         } else {
             if is_key_down(macroquad::input::KeyCode::D)
-            || is_key_down(macroquad::input::KeyCode::Right) {
+            || is_key_down(macroquad::input::KeyCode::Right)
+            || current_mode == "1" {
                 *rotation += 2.0_f32.to_radians();
             } else if is_key_down(macroquad::input::KeyCode::A)
             || is_key_down(macroquad::input::KeyCode::Left) {
