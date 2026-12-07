@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use macroquad::prelude::*;
 
-use crate::funcs::*;
+use crate::{funcs::*, types::GameMode};
 
 pub fn physics_handle(
     player: &mut Rect,
@@ -14,7 +14,8 @@ pub fn physics_handle(
     current_mode: &String,
     player_cam_y: &mut f32,
     time_scale: f32,
-    accel: f32
+    accel: f32,
+    current_gamemode: &GameMode
 ) {
     let ground_y = game_height() / 1.15 - 20.0;
     // The camera follows once the player leaves this band.
@@ -46,7 +47,7 @@ pub fn physics_handle(
         velocity_y.set(0.0);
         *on_ground = true;
         *rotation = 0.0
-    } else if player.y < ground_screen_y - 1.0 {
+    } else if player.y < ground_screen_y - 1.0 && *current_gamemode == GameMode::Cube {
         if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) || current_mode == "1" {
             *rotation += 0.1 * time_scale
         } else if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {

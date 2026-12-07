@@ -5,8 +5,10 @@ pub fn physics_handle(
     gravity: &Cell<f32>,
     vertical_wave_speed: &Cell<f32>,
     movement_speed: f32,
-    jump_held: bool
+    jump_held: bool,
+    rotation: &mut f32
 ) -> f32 {
+    let wave_vertical_direction;
     let wave_go_up_or_down: f32 = if gravity.get() > 0.0 {
         -vertical_wave_speed.get()
     } else {
@@ -15,8 +17,21 @@ pub fn physics_handle(
 
     if jump_held {
         velocity_y.set(wave_go_up_or_down * movement_speed);
+        wave_vertical_direction = "up";
     } else {
         velocity_y.set(-(wave_go_up_or_down * movement_speed));
+        wave_vertical_direction = "down";
+    }
+
+    if wave_vertical_direction == "down" {
+        if *rotation <= 45.0_f32.to_radians() {
+            *rotation += 4.0_f32.to_radians()
+        }
+        // *rotation = 45.0_f32.to_radians();
+    } else {
+        if *rotation >= -45.0_f32.to_radians() {
+            *rotation -= 4.0_f32.to_radians()
+        }
     }
 
     0.0
