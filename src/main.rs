@@ -778,6 +778,7 @@ async fn main() {
     let mut cc_1003: Color = GREEN;
 
     println!("Loading textures...");
+    // Misc textures
     let default_bg_no_gradient = load_texture("./Resources/default-bg-no-gradient.png")
         .await.expect("Failed to load background texture");
     let default_bg = load_texture("./Resources/default-bg.png")
@@ -794,6 +795,16 @@ async fn main() {
         .await.expect("Failed to load dislike texture");
     let logo_texture = load_texture("./Resources/logo.png")
         .await.expect("Failed to load logo texture");
+
+    // Icon textures
+    let cube_texture = load_texture("./Resources/icons/cube.png")
+        .await.expect("Failed to load cube texture");
+    let ship_texture = load_texture("./Resources/icons/ship.png")
+        .await.expect("Failed to load ship texture");
+    let ball_texture = load_texture("./Resources/icons/ball.png")
+        .await.expect("Failed to load ball texture");
+    let wave_texture = load_texture("./Resources/icons/wave.png")
+        .await.expect("Failed to load wave texture");
 
     let mut difficulties: Vec<Texture2D> = vec![];
 
@@ -1236,7 +1247,9 @@ async fn main() {
                                     ship_power.0.get(),
                                     ship_falling_speed.0.get(),
                                     jump_held,
-                                    time_scale
+                                    time_scale,
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                             GameMode::Ball => {
@@ -1247,7 +1260,9 @@ async fn main() {
                                     &jump_force.0,
                                     &mut player.y,
                                     jump_pressed,
-                                    time_scale
+                                    time_scale,
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                             GameMode::Wave => {
@@ -1256,7 +1271,9 @@ async fn main() {
                                     &gravity.0,
                                     &vertical_wave_speed.0,
                                     movement_speed.0.get(),
-                                    jump_held
+                                    jump_held,
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                         };
@@ -1271,7 +1288,8 @@ async fn main() {
                             &current_mode,
                             &mut player_cam_y,
                             time_scale,
-                            accel
+                            accel,
+                            &current_gamemode
                         );
 
                         playing::hitboxes::hitbox_collision(
@@ -2781,17 +2799,75 @@ async fn main() {
                     );
                 }
 
-                draw_rectangle_ex(
-                    player.x,
-                    draw_player_y,
-                    player.w,
-                    player.h,
-                    DrawRectangleParams {
-                        offset: vec2(0.5, 0.5),
-                        rotation: draw_rotation,
-                        color: cc_1003
+                match current_gamemode {
+                    GameMode::Cube => {
+                        draw_texture_ex(
+                            &cube_texture,
+                            player.x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: false,
+                                flip_y: false,
+                                pivot: None
+                            }
+                        );
                     }
-                );
+
+                    GameMode::Ship => {
+                        draw_texture_ex(
+                            &ship_texture,
+                            player.x - 25.0,
+                            draw_player_y - 25.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(50.0, 50.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
+                                flip_y: gravity.0.get() <= 0.0,
+                                pivot: None
+                            }
+                        );
+                    }
+
+                    GameMode::Ball => {
+                        draw_texture_ex(
+                            &ball_texture,
+                            player.x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: false,
+                                flip_y: false,
+                                pivot: None
+                            }
+                        );
+                    }
+
+                    GameMode::Wave => {
+                        draw_texture_ex(
+                            &wave_texture,
+                            player.x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
+                                flip_y: false,
+                                pivot: None
+                            }
+                        );
+                    }
+                }
 
                 for object in &obj_grid {
                     let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
