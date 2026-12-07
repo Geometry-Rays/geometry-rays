@@ -39,7 +39,8 @@ pub fn load_level(
         "1.4",
         "1.5",
         "1.6",
-        "F-ALPHA"
+        "F-ALPHA",
+        "F-1.6"
     ];
 
     *current_mode = "1".to_string();

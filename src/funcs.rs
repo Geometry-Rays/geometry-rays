@@ -479,7 +479,7 @@ impl ObjectType {
         for _ in 0..object_types_amount {
             x_sort += 1;
 
-            if x_sort > 9 {
+            if x_sort > 16 {
                 x_sort = 1;
                 y_sort += 1;
             }

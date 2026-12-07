@@ -310,4 +310,95 @@ pub fn create_object_types(
             )
         )
     );
+
+    obj_types.insert(
+        27,
+        block_on(
+            ObjectType::new(
+                27,
+                "Grid Block 1",
+                "./Resources/objects/blocks/grid-block1.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        28,
+        block_on(
+            ObjectType::new(
+                28,
+                "Grid Block 2",
+                "./Resources/objects/blocks/grid-block2.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        29,
+        block_on(
+            ObjectType::new(
+                29,
+                "Grid Block 3",
+                "./Resources/objects/blocks/grid-block3.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        30,
+        block_on(
+            ObjectType::new(
+                30,
+                "Grid Block 4",
+                "./Resources/objects/blocks/grid-block4.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        31,
+        block_on(
+            ObjectType::new(
+                31,
+                "Grid Block 5",
+                "./Resources/objects/blocks/grid-block5.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        32,
+        block_on(
+            ObjectType::new(
+                32,
+                "Grid Block 6",
+                "./Resources/objects/blocks/grid-block6.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
+
+    obj_types.insert(
+        33,
+        block_on(
+            ObjectType::new(
+                33,
+                "Grid Block 7",
+                "./Resources/objects/blocks/grid-block7.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
 }
