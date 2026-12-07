@@ -1248,7 +1248,8 @@ async fn main() {
                                     ship_falling_speed.0.get(),
                                     jump_held,
                                     time_scale,
-                                    &mut rotation
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                             GameMode::Ball => {
@@ -1271,7 +1272,8 @@ async fn main() {
                                     &vertical_wave_speed.0,
                                     movement_speed.0.get(),
                                     jump_held,
-                                    &mut rotation
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                         };
@@ -2825,7 +2827,7 @@ async fn main() {
                                 dest_size: Some(vec2(50.0, 50.0)),
                                 source: None,
                                 rotation: draw_rotation,
-                                flip_x: false,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
                                 flip_y: gravity.0.get() <= 0.0,
                                 pivot: None
                             }
@@ -2859,7 +2861,7 @@ async fn main() {
                                 dest_size: Some(vec2(40.0, 40.0)),
                                 source: None,
                                 rotation: draw_rotation,
-                                flip_x: false,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
                                 flip_y: false,
                                 pivot: None
                             }
