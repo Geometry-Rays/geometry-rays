@@ -17,10 +17,18 @@ pub fn physics_handle(
 
     if jump_held {
         velocity_y.set(wave_go_up_or_down * movement_speed);
-        wave_vertical_direction = "up";
+        if gravity.get() > 0.0 {
+            wave_vertical_direction = "up";
+        } else {
+            wave_vertical_direction = "down";
+        }
     } else {
         velocity_y.set(-(wave_go_up_or_down * movement_speed));
-        wave_vertical_direction = "down";
+        if gravity.get() > 0.0 {
+            wave_vertical_direction = "down";
+        } else {
+            wave_vertical_direction = "up";
+        }
     }
 
     if wave_vertical_direction == "down" {
