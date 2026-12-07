@@ -256,6 +256,17 @@ async fn main() {
         true
     );
 
+    let mut object_layer_textbox = TextBox::new(
+        || game_width() - 240.0,
+        || 440.0,
+        || 220.0,
+        || 75.0,
+        "Object Layer",
+        20,
+        4,
+        false
+    );
+
     let mut editor_playtest_button = Button::new(
         || 20.0,
         || 50.0,
@@ -1508,6 +1519,7 @@ async fn main() {
                 edit_obj_button.update(delta_time);
                 no_touch_button.update(delta_time);
                 hide_button.update(delta_time);
+                object_layer_textbox.input();
 
                 let selected_index = obj_grid.iter().position(|object| object.selected);
                 no_touch_button.is_disabled = selected_index.is_none();
@@ -1645,7 +1657,8 @@ async fn main() {
                 && !editor_upload_button.rect.contains(game_mouse_position().into())
                 && !edit_obj_button.rect.contains(game_mouse_position().into())
                 && !no_touch_button.rect.contains(game_mouse_position().into())
-                && !hide_button.rect.contains(game_mouse_position().into()) {
+                && !hide_button.rect.contains(game_mouse_position().into())
+                && !object_layer_textbox.rect.contains(game_mouse_position().into()) {
                     editor::object_ped(
                         &mut obj_grid,
                         snapped_x,
@@ -3196,6 +3209,7 @@ async fn main() {
                 build_tab_button.draw(false, None, 1.0, false, &font);
                 edit_tab_button.draw(false, None, 1.0, false, &font);
                 editor_playtest_button.draw(false, None, 1.0, false, &font);
+                object_layer_textbox.draw(&font);
             }
 
             GameState::LevelComplete => {
