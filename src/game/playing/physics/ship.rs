@@ -7,7 +7,8 @@ pub fn physics_handle(
     ship_power: f32,
     ship_falling_speed: f32,
     jump_held: bool,
-    time_scale: f32
+    time_scale: f32,
+    rotation: &mut f32
 ) -> f32 {
     let mut accel: f32 = 0.0;
 
@@ -40,6 +41,13 @@ pub fn physics_handle(
     } else {
         velocity_y.set(0.0);
     }
+
+    // Map vertical speed to a heading, then ease toward it. Clamping keeps
+    // the ship within the same +/-45 degree range while allowing partial tilt.
+    let target_rotation = (velocity_y.get() / 10.0).clamp(-1.0, 1.0)
+        * 60.0_f32.to_radians();
+    let easing = (8.0 * time_scale).clamp(0.0, 1.0);
+    *rotation += (target_rotation - *rotation) * easing;
 
     accel
 }

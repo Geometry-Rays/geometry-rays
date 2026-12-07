@@ -799,8 +799,8 @@ async fn main() {
     // Icon textures
     let cube_texture = load_texture("./Resources/icons/cube.png")
         .await.expect("Failed to load cube texture");
-    // let ship_texture = load_texture("./Resources/icons/ship.png")
-    //     .await.expect("Failed to load ship texture");
+    let ship_texture = load_texture("./Resources/icons/ship.png")
+        .await.expect("Failed to load ship texture");
     let ball_texture = load_texture("./Resources/icons/ball.png")
         .await.expect("Failed to load ball texture");
     let wave_texture = load_texture("./Resources/icons/wave.png")
@@ -1247,7 +1247,8 @@ async fn main() {
                                     ship_power.0.get(),
                                     ship_falling_speed.0.get(),
                                     jump_held,
-                                    time_scale
+                                    time_scale,
+                                    &mut rotation
                                 )
                             }
                             GameMode::Ball => {
@@ -2813,18 +2814,18 @@ async fn main() {
                         );
                     }
 
-                    GameMode::Wave => {
+                    GameMode::Ship => {
                         draw_texture_ex(
-                            &wave_texture,
-                            player.x - 20.0,
-                            draw_player_y - 20.0,
+                            &ship_texture,
+                            player.x - 25.0,
+                            draw_player_y - 25.0,
                             WHITE,
                             DrawTextureParams {
-                                dest_size: Some(vec2(40.0, 40.0)),
+                                dest_size: Some(vec2(50.0, 50.0)),
                                 source: None,
                                 rotation: draw_rotation,
                                 flip_x: false,
-                                flip_y: false,
+                                flip_y: gravity.0.get() <= 0.0,
                                 pivot: None
                             }
                         );
@@ -2847,17 +2848,19 @@ async fn main() {
                         );
                     }
 
-                    _ => {
-                        // This is temp until I add the rest of the icons
-                        draw_rectangle_ex(
-                            player.x,
-                            draw_player_y,
-                            player.w,
-                            player.h,
-                            DrawRectangleParams {
-                                offset: vec2(0.5, 0.5),
+                    GameMode::Wave => {
+                        draw_texture_ex(
+                            &wave_texture,
+                            player.x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
                                 rotation: draw_rotation,
-                                color: cc_1003
+                                flip_x: false,
+                                flip_y: false,
+                                pivot: None
                             }
                         );
                     }
