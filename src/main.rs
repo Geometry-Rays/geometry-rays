@@ -1260,7 +1260,8 @@ async fn main() {
                                     &mut player.y,
                                     jump_pressed,
                                     time_scale,
-                                    &mut rotation
+                                    &mut rotation,
+                                    &current_mode
                                 )
                             }
                             GameMode::Wave => {
