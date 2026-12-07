@@ -27,7 +27,6 @@ pub fn physics_handle(
         if *rotation <= 45.0_f32.to_radians() {
             *rotation += 4.0_f32.to_radians()
         }
-        // *rotation = 45.0_f32.to_radians();
     } else {
         if *rotation >= -45.0_f32.to_radians() {
             *rotation -= 4.0_f32.to_radians()
