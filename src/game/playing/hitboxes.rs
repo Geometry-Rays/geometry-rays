@@ -142,7 +142,9 @@ pub fn hitbox_collision(
                 }) {
                     if velocity_y.get() >= 0.0 {
                         *is_on_ground = true;
-                        *rotation = 0.0;
+                        if *current_gamemode != GameMode::Ball {
+                            *rotation = 0.0;
+                        }
                         player.y = obj_y as f32 - 19.0 + player_cam_y as f32;
                         velocity_y.set(0.0);
                     } else {
@@ -164,7 +166,9 @@ pub fn hitbox_collision(
                             *is_on_ground = true;
                         }
 
-                        *rotation = 0.0;
+                        if *current_gamemode != GameMode::Ball {
+                            *rotation = 0.0;
+                        }
                         player.y = obj_y as f32 + 61.0 + player_cam_y as f32;
                         velocity_y.set(0.0);
                     } else {

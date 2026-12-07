@@ -7,7 +7,8 @@ pub fn physics_handle(
     jump_force: &Cell<f32>,
     player_y: &mut f32,
     jump_pressed: bool,
-    time_scale: f32
+    time_scale: f32,
+    rotation: &mut f32
 ) -> f32 {
     velocity_y.set(velocity_y.get() + gravity.get() * time_scale);
     let mut accel: f32 = gravity.get();
@@ -19,6 +20,12 @@ pub fn physics_handle(
         velocity_y.set(if gravity.get() > 0.0 { 5.0 } else { -5.0 });
         *on_ground = false;
         accel = 0.0;
+    }
+
+    if gravity.get() < 0.0 {
+        *rotation -= 2.0_f32.to_radians();
+    } else {
+        *rotation += 2.0_f32.to_radians();
     }
 
     accel

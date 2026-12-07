@@ -801,8 +801,8 @@ async fn main() {
         .await.expect("Failed to load cube texture");
     // let ship_texture = load_texture("./Resources/icons/ship.png")
     //     .await.expect("Failed to load ship texture");
-    // let ball_texture = load_texture("./Resources/icons/ball.png")
-    //     .await.expect("Failed to load ball texture");
+    let ball_texture = load_texture("./Resources/icons/ball.png")
+        .await.expect("Failed to load ball texture");
     let wave_texture = load_texture("./Resources/icons/wave.png")
         .await.expect("Failed to load wave texture");
 
@@ -1258,7 +1258,8 @@ async fn main() {
                                     &jump_force.0,
                                     &mut player.y,
                                     jump_pressed,
-                                    time_scale
+                                    time_scale,
+                                    &mut rotation
                                 )
                             }
                             GameMode::Wave => {
@@ -2815,6 +2816,23 @@ async fn main() {
                     GameMode::Wave => {
                         draw_texture_ex(
                             &wave_texture,
+                            player.x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: false,
+                                flip_y: false,
+                                pivot: None
+                            }
+                        );
+                    }
+
+                    GameMode::Ball => {
+                        draw_texture_ex(
+                            &ball_texture,
                             player.x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,

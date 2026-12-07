@@ -46,7 +46,9 @@ pub fn physics_handle(
         player.y = ground_screen_y;
         velocity_y.set(0.0);
         *on_ground = true;
-        *rotation = 0.0
+        if *current_gamemode != GameMode::Ball {
+            *rotation = 0.0
+        }
     } else if player.y < ground_screen_y - 1.0 && *current_gamemode == GameMode::Cube {
         if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) || current_mode == "1" {
             *rotation += 0.1 * time_scale
