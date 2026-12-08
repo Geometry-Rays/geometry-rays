@@ -1312,6 +1312,12 @@ async fn main() {
                             }
                         };
 
+                        // `on_ground` is refreshed by the collision pass below.
+                        // Consume the previous tick's grounded state for this
+                        // jump check, then clear it so a missed support contact
+                        // cannot keep enabling jumps indefinitely.
+                        on_ground = false;
+
                         playing::physics::main_physics::physics_handle(
                             &mut player,
                             &velocity_y.0,
