@@ -19,6 +19,16 @@ use types::*;
 mod game;
 use game::*;
 
+fn ordered_object_layers(objects: &[ObjectStruct]) -> Vec<i16> {
+    let mut layers: Vec<i16> = objects
+        .iter()
+        .map(|object| if object.layer == 0 { -1 } else { object.layer })
+        .collect();
+    layers.sort_unstable();
+    layers.dedup();
+    layers
+}
+
 const PHYSICS_HZ: f32 = 240.0;
 const MAX_FPS: f64 = 240.0;
 
@@ -2826,6 +2836,40 @@ async fn main() {
                     );
                 }
 
+                let ordered_layers = ordered_object_layers(&obj_grid);
+                let draw_playing_objects = |layer_filter: &dyn Fn(i16) -> bool| {
+                    for layer in ordered_layers.iter().copied().filter(|layer| layer_filter(*layer)) {
+                        for object in obj_grid.iter().filter(|object| {
+                            (if object.layer == 0 { -1 } else { object.layer }) == layer
+                        }) {
+                            let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
+
+                            if object.hide == 0 && !hidden_obj_types.contains(&object.id) {
+                                let rotation_f32: f32 = object.rotation as f32;
+                                draw_texture_ex(
+                                    &obj_types[&(object.id)].texture,
+                                    object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
+                                    obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y,
+                                    WHITE,
+                                    DrawTextureParams {
+                                        dest_size: Some(vec2(
+                                            obj_types[&(object.id)].texture.width() * if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 },
+                                            obj_types[&(object.id)].texture.height() * if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 }
+                                        )),
+                                        source: None,
+                                        rotation: rotation_f32.to_radians(),
+                                        flip_x: false,
+                                        flip_y: false,
+                                        pivot: None
+                                    }
+                                );
+                            }
+                        }
+                    }
+                };
+
+                draw_playing_objects(&|layer| layer < 0);
+
                 match current_gamemode {
                     GameMode::Cube => {
                         draw_texture_ex(
@@ -2896,46 +2940,7 @@ async fn main() {
                     }
                 }
 
-                for object in &obj_grid {
-                    let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
-
-                    if object.hide == 0 && !hidden_obj_types.contains(&object.id) {
-                        let rotation_f32: f32 = object.rotation as f32;
-                        draw_texture_ex(
-                            &obj_types[&(object.id)].texture,
-                            object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
-                            obj_y
-                                + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 }
-                                + draw_cam_y,
-                            WHITE,
-                            DrawTextureParams {
-                                dest_size: Some(vec2(
-                                    obj_types[&(object.id)].texture.width() * if object.id == 17
-                                    || object.id == 18
-                                    || object.id == 19
-                                    || object.id == 20 {
-                                        0.1
-                                    } else {
-                                        0.05
-                                    },
-                                    obj_types[&(object.id)].texture.height() * if object.id == 17
-                                    || object.id == 18
-                                    || object.id == 19
-                                    || object.id == 20 {
-                                        0.1
-                                    } else {
-                                        0.05
-                                    }
-                                )),
-                                source: None,
-                                rotation: rotation_f32.to_radians(),
-                                flip_x: false,
-                                flip_y: false,
-                                pivot: None
-                            }
-                        );
-                    }
-                }
+                draw_playing_objects(&|layer| layer > 0);
 
                 // Draws the ground
                 for i in -1..game_width() as i32 / 160 + 2 {
@@ -3055,7 +3060,8 @@ async fn main() {
                     );
                 }
 
-                for object in &obj_grid {
+                for layer in ordered_object_layers(&obj_grid) {
+                for object in obj_grid.iter().filter(|object| (if object.layer == 0 { -1 } else { object.layer }) == layer) {
                     let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
 
                     let rotation_f32: f32 = object.rotation as f32;
@@ -3099,6 +3105,7 @@ async fn main() {
                             RED
                         );
                     }
+                }
                 }
 
                 for point in &player_trail {
