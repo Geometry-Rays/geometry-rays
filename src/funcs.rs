@@ -510,6 +510,7 @@ impl TextBox {
         width: Fw,
         height: Fh,
         text: &str,
+        input: &str,
         text_size: u8,
         max_length: u8,
         spaces_allowed: bool
@@ -533,7 +534,7 @@ impl TextBox {
             rect: Rect::new(x(), y(), width(), height()),
             rect_fn,
             text: text.to_string(),
-            input: "".to_string(),
+            input: input.to_string(),
             text_size,
             max_length,
             spaces_allowed,

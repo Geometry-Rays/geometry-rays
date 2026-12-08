@@ -262,6 +262,7 @@ async fn main() {
         || 220.0,
         || 75.0,
         "Object Layer",
+        "-1",
         20,
         4,
         false
@@ -283,6 +284,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Red",
+        "",
         25,
         3,
         false
@@ -294,6 +296,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Green",
+        "",
         20,
         3,
         false
@@ -305,6 +308,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Blue",
+        "",
         25,
         3,
         false
@@ -316,6 +320,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Red",
+        "",
         25,
         3,
         false
@@ -327,6 +332,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Green",
+        "",
         20,
         3,
         false
@@ -338,6 +344,7 @@ async fn main() {
         || 110.0,
         || 50.0,
         "Blue",
+        "",
         25,
         3,
         false
@@ -409,6 +416,7 @@ async fn main() {
         || 500.0,
         || 55.0,
         "Level ID, Name, Or Creator",
+        "",
         18,
         18,
         false,
@@ -472,6 +480,7 @@ async fn main() {
         || 20.0 * 18.0,
         || 55.0,
         "Username",
+        "",
         18,
         20,
         false
@@ -483,6 +492,7 @@ async fn main() {
         || 20.0 * 18.0,
         || 55.0,
         "Password",
+        "",
         18,
         20,
         false
@@ -514,6 +524,7 @@ async fn main() {
         || 20.0 * 30.0 / 1.9,
         || 50.0,
         "Name",
+        "",
         20,
         20,
         true
@@ -525,6 +536,7 @@ async fn main() {
         || 50.0 * 30.0 / 1.9,
         || 50.0,
         "Description",
+        "",
         20,
         50,
         true
@@ -586,6 +598,7 @@ async fn main() {
         || game_width() - 150.0,
         || 70.0,
         "Message",
+        "",
         13,
         50,
         true
