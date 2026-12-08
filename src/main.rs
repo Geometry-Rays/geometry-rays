@@ -769,7 +769,7 @@ async fn main() {
 
         MainLevel::new(
             "Endgame",
-            3,
+            4,
             "./Resources/Music/main-level-songs/5.mp3",
             "Waterflame",
             "Puppet",
