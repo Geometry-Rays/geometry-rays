@@ -30,13 +30,14 @@ pub fn level_to_string(
     for object in obj_grid {
         if object.id == 23 {
             level_string.push_str(&format!(
-                "x:{};y:{};rot:{};no_touch:{};hide:{};id:{};props:{},{},{},{};;",
+                "x:{};y:{};rot:{};no_touch:{};hide:{};layer:{};id:{};props:{},{},{},{};;",
 
                 object.x,
                 object.y,
                 object.rotation,
                 object.no_touch,
                 object.hide,
+                object.layer,
                 object.id,
                 object.properties.clone().unwrap()[0],
                 object.properties.clone().unwrap()[1],
@@ -45,13 +46,14 @@ pub fn level_to_string(
             ));
         } else {
             level_string.push_str(&format!(
-                "x:{};y:{};rot:{};no_touch:{};hide:{};id:{};;",
+                "x:{};y:{};rot:{};no_touch:{};hide:{};layer:{};id:{};;",
 
                 object.x,
                 object.y,
                 object.rotation,
                 object.no_touch,
                 object.hide,
+                object.layer,
                 object.id
             ));
         }

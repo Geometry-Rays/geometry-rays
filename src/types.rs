@@ -57,6 +57,7 @@ pub struct ObjectStruct {
     pub no_touch: u8,
     pub hide: u8,
     pub id: u16,
+    pub layer: i16,
     pub selected: bool,
     pub properties: Option<Vec<String>>
 }

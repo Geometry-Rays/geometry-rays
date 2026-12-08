@@ -1668,7 +1668,8 @@ async fn main() {
                         grid_size,
                         current_tab,
                         current_obj,
-                        &mut selected_obj
+                        &mut selected_obj,
+                        &object_layer_textbox.input
                     );
                 }
 

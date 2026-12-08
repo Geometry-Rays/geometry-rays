@@ -116,6 +116,10 @@ pub fn load_level(
                 no_touch: object_values.get("no_touch").and_then(|value| value.trim().parse().ok()).unwrap_or(0),
                 hide: object_values.get("hide").and_then(|value| value.trim().parse().ok()).unwrap_or(0),
                 id,
+                layer: object_values
+                    .get("layer")
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(-1),
                 selected: false,
                 properties: if id == 23 {
                     Some(
@@ -160,6 +164,7 @@ pub fn load_level(
                     rotation: xyrid[2].trim().parse::<i16>().unwrap(),
                     no_touch: if level_version == "BETA" { 0 } else { xyrid[3].trim().parse().unwrap() },
                     hide: if level_version == "BETA" { 0 } else { xyrid[4].trim().parse().unwrap() },
+                    layer: -1,
                     id: obj_id,
                     selected: false,
                     properties: if obj_id == 23 && level_version != "BETA" {Some(

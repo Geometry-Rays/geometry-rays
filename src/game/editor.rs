@@ -149,7 +149,8 @@ pub fn object_ped(
 
     current_tab: u8,
     current_obj: u16,
-    selected_obj: &mut u16
+    selected_obj: &mut u16,
+    layer: &str
 ) {
     if current_tab == 1 {
         for object in &mut *object_grid {
@@ -161,6 +162,7 @@ pub fn object_ped(
             rotation: 0,
             no_touch: 0,
             hide: 0,
+            layer: layer.parse().unwrap_or(-1),
             id: current_obj,
             selected: true,
             properties: if current_obj == 23 {
