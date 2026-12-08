@@ -280,7 +280,7 @@ async fn main() {
 
     let mut editor_playtest_button = Button::new(
         || 20.0,
-        || 50.0,
+        || 100.0,
         || 130.0,
         || 130.0,
         "Playtest",
@@ -3174,6 +3174,15 @@ async fn main() {
                     &format!("Selected Object: {}", obj_types[&(current_obj)].name),
                     10.0,
                     30.0,
+                    20,
+                    WHITE,
+                    &font
+                );
+
+                draw_text_pro(
+                    &format!("Objects: {}", obj_grid.len()),
+                    10.0,
+                    70.0,
                     20,
                     WHITE,
                     &font
