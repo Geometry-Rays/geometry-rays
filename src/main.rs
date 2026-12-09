@@ -66,6 +66,7 @@ async fn main() {
         .expect("Could not create the Geometry Rays user data directory");
     let save_path = app_data_dir.join("save.txt");
     let level_path = app_data_dir.join("level.txt");
+    let new_completions_path = app_data_dir.join("newcompletions.txt");
 
     // This just loads the font used for the game.
     let font: Font = load_ttf_font("./Resources/Acme 9 Regular.ttf").await.unwrap();
@@ -954,14 +955,46 @@ async fn main() {
     }
 
     // This is for checking what main levels you have completed
-    let mut level_index: u8 = 0;
-    for level in levels_completed {
-        let key_value: Vec<&str> = level.split(":").collect();
-        if key_value[1] == "1" {
-            main_levels[level_index as usize].completed = true
+    // The first five levels stay in the legacy section. Ignore any extra
+    // entries there except for slot 5, which released 1.6.0 used for Endgame.
+    for (level_index, level) in levels_completed.iter().take(5).enumerate() {
+        if let (Some(main_level), Some((_, completed))) =
+            (main_levels.get_mut(level_index), level.split_once(':'))
+        {
+            if completed == "1" {
+                main_level.completed = true;
+            }
         }
+    }
 
-        level_index += 1;
+    // Newer levels (index 5 onward) use their own file so old clients that
+    // rewrite save.txt cannot erase this completion data.
+    let newer_levels_completed = std::fs::read_to_string(&new_completions_path)
+        .unwrap_or_default();
+    for (offset, main_level) in main_levels.iter_mut().enumerate().skip(5) {
+        let completed_in_new_field = newer_levels_completed
+            .chars()
+            .nth(offset - 5)
+            == Some('1');
+        // Also accept the intermediate four-section format produced by the
+        // prior patch, before moving completions into newcompletions.txt.
+        let completed_in_intermediate_field = values_levels
+            .get(3)
+            .and_then(|field| field.chars().nth(offset - 5))
+            == Some('1');
+        let completed_in_legacy_1_6_0_field = offset == 5
+            && levels_completed
+                .get(5)
+                .and_then(|level| level.split_once(':'))
+                .map(|(_, completed)| completed == "1")
+                .unwrap_or(false);
+
+        if completed_in_new_field
+            || completed_in_intermediate_field
+            || completed_in_legacy_1_6_0_field
+        {
+            main_level.completed = true;
+        }
     }
 
     // This is for checking what online levels you have completed
@@ -3822,15 +3855,14 @@ async fn main() {
         password
     );
 
-    let mut saving_index: u8 = 0;
-    for main_level in main_levels {
+    // Keep the legacy section limited to levels through Foundry. Older
+    // clients read this section positionally and can crash on extra entries.
+    for (saving_index, main_level) in main_levels.iter().take(5).enumerate() {
         if main_level.completed {
             save_string.push_str(&format!("{}:1;", saving_index));
         } else {
             save_string.push_str(&format!("{}:0;", saving_index));
         }
-
-        saving_index += 1
     }
 
     save_string.push_str(";;0;");
@@ -3840,5 +3872,13 @@ async fn main() {
 
     save_string.pop();
 
+    // Keep post-Foundry completions outside save.txt so older clients cannot
+    // erase them when they rewrite their save.
+    let mut new_completions = String::new();
+    for main_level in main_levels.iter().skip(5) {
+        new_completions.push(if main_level.completed { '1' } else { '0' });
+    }
+
     let _ = std::fs::write(&save_path, save_string);
+    let _ = std::fs::write(&new_completions_path, new_completions);
 }
