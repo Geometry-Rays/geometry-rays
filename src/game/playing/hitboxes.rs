@@ -290,7 +290,6 @@ pub fn hitbox_collision(
                         movement_speed.set(default_movement_speed * 1.8);
                     }
 
-                    *is_on_ground = false
                 }
             }
 
