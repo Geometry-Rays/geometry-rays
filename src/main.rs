@@ -907,6 +907,17 @@ async fn main() {
         }
     }
 
+    // Remove line breaks before parsing the progress save.
+    // Some text editors append them but newlines break parsing and cause crashes.
+    let save_contents = std::fs::read_to_string(&save_path)
+        .expect("Failed to read save file before removing newlines");
+    let save_contents_without_newlines: String = save_contents
+        .chars()
+        .filter(|character| *character != '\n' && *character != '\r')
+        .collect();
+    std::fs::write(&save_path, save_contents_without_newlines)
+        .expect("Failed to save progress file without newlines");
+
     // Values for server responses
     let mut level_download_response: String = "".to_string();
     let mut online_level_name: String = "".to_string();
