@@ -1273,6 +1273,9 @@ async fn main() {
                     movement_speed.0.set(default_movement_speed.clone().0.get());
                     gravity.0.set(default_gravity.0.get());
                     jump_force.0.set(default_jump_force.0.get());
+                    if level_mode != 2 {
+                        player_trail.clear();
+                    }
                     level_mode = 1;
                     player_cam_y = 0.0;
 
