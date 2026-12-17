@@ -8,6 +8,8 @@
 # Or to make your mod cleaner split it up into multiple patch files for different things and put them all in one dir
 # Do that with git diff file-here.rs > partofamod.patch
 
+# If patches build on each other, add an order.json to the folder listing them in order
+
 # If you're running a mod just put it in the georays directory and run this file with the mod folder/file
 
 # This works by applying the .patch files to the games code
@@ -43,14 +45,49 @@ if [[ -f "$1" && "$1" == *.patch ]]; then
     # A single patch file
     PATCHES=("$(realpath "$1")")
 elif [[ -d "$1" ]]; then
-    # A directory: find all .patch files
+    # A directory of patches
     PATCH_DIR="$(realpath "$1")"
-    shopt -s nullglob
-    PATCHES=("$PATCH_DIR"/*.patch)
+    ORDER_FILE="$PATCH_DIR/order.json"
 
-    if [[ ${#PATCHES[@]} -eq 0 ]]; then
-        echo "No .patch files found in $PATCH_DIR"
-        exit 1
+    if [[ -f "$ORDER_FILE" ]]; then
+        # Load patches in the order order.json lists them.
+        # Every quoted string is treated as a path relative to the patch folder,
+        # so missing or trailing commas don't matter.
+        PATCHES=()
+        while IFS= read -r entry; do
+            entry="${entry#\"}"
+            entry="${entry%\"}"
+            patch_path="$PATCH_DIR/$entry"
+
+            if [[ "$entry" != *.patch || ! -f "$patch_path" ]]; then
+                echo "Error: order.json lists '$entry', which is not a .patch file in $PATCH_DIR"
+                exit 1
+            fi
+
+            PATCHES+=("$patch_path")
+        done < <(grep -o '"[^"]*"' "$ORDER_FILE")
+
+        if [[ ${#PATCHES[@]} -eq 0 ]]; then
+            echo "Error: order.json doesn't list any patches."
+            exit 1
+        fi
+
+        # Point out patches that will be skipped
+        for patch_path in "$PATCH_DIR"/*.patch; do
+            [[ -f "$patch_path" ]] || continue
+            if ! printf '%s\n' "${PATCHES[@]}" | grep -qxF -- "$patch_path"; then
+                echo "Warning: $(basename "$patch_path") is not in order.json, skipping it."
+            fi
+        done
+    else
+        # No order.json: find all .patch files
+        shopt -s nullglob
+        PATCHES=("$PATCH_DIR"/*.patch)
+
+        if [[ ${#PATCHES[@]} -eq 0 ]]; then
+            echo "No .patch files found in $PATCH_DIR"
+            exit 1
+        fi
     fi
 else
     echo "Error: $1 is not a .patch file or a directory."
