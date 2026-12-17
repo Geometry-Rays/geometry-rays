@@ -647,28 +647,6 @@ impl Timer {
     }
 }
 
-impl GameState {
-    pub fn to_string(&self) -> String {
-        match &self {
-            GameState::Menu => return "Menu".to_string(),
-            GameState::LevelSelect => return "LevelSelect".to_string(),
-            GameState::Playing => return "Playing".to_string(),
-            GameState::CreatorMenu => return "CreatorMenu".to_string(),
-            GameState::Editor => return "Editor".to_string(),
-            GameState::LevelComplete => return "LevelComplete".to_string(),
-            GameState::LevelSettings => return "LevelSettings".to_string(),
-            GameState::SearchPage => return "SearchPage".to_string(),
-            GameState::LevelPage => return "LevelPage".to_string(),
-            GameState::AccountPage => return "AccountPage".to_string(),
-            GameState::LevelUpload => return "LevelUpload".to_string(),
-            GameState::EditorKeybinds => return "EditorKeybinds".to_string(),
-            GameState::ChatMenu => return "ChatMenu".to_string(),
-            GameState::LevelPacksMenu => return "LevelPacksMenu".to_string(),
-            GameState::LevelList => return "LevelList".to_string()
-        }
-    }
-}
-
 #[macro_export]
 macro_rules! impl_lua_fields {
     ($type:ty) => {
