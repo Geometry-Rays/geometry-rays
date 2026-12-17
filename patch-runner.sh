@@ -24,6 +24,18 @@
 # Also yes this script was made pretty much entirely by ai but idrc
 # Its just a random thing I wanted to mess with
 
+# Btw please add a version.json file to your mod folder
+# Its not actually referenced anywhere in this script and it isnt needed but it would be nice
+# Especially so people know what game version or commit to be running the mod on
+# If the mod is for a commit between full releases set game-version as the commit id
+# If the mod is for an actual full game version set it as 1.6.0 or 1.6.1 or whatever its made for
+# Example:
+
+# {
+#     "game-version": "5fc3f26",
+#     "mod-version": "1.0.0"
+# }
+
 # Parse arguments
 MODE=run
 ARGS=()
