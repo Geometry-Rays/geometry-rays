@@ -13,12 +13,12 @@ pub fn hitbox_collision(
     obj_grid: &Vec<ObjectStruct>,
     world_offset: &mut f32,
     player_cam_y: f32,
-    velocity_y: &Cell<f32>,
-    gravity: &Cell<f32>,
+    velocity_y: &mut f32,
+    gravity: &mut f32,
     default_gravity: f32,
-    jump_force: &Cell<f32>,
+    jump_force: &mut f32,
     default_jump_force: f32,
-    movement_speed: &Cell<f32>,
+    movement_speed: &mut f32,
     default_movement_speed: f32,
     kill_player: &mut bool,
     is_on_ground: &mut bool,
@@ -28,7 +28,7 @@ pub fn hitbox_collision(
     cc_1001: &mut Color,
     cc_1002: &mut Color,
     cc_1003: &mut Color,
-    game_state: &Cell<GameState>,
+    game_state: &mut GameState,
     on_pad: &mut bool,
     stars: &mut u32,
     main_levels: &mut Vec<MainLevel>,
@@ -57,7 +57,7 @@ pub fn hitbox_collision(
     // below sets velocity_y to 0.0 when it lands the player, so reading the live
     // value for later blocks in the same loop would under-estimate how far the
     // player sank into the block this tick.
-    let incoming_velocity_y = velocity_y.get();
+    let incoming_velocity_y = *velocity_y;
 
     // How far the player may be inside a block's top/bottom face before the
     // overlap counts as a real side hit instead of a landing. Falling players
@@ -95,7 +95,7 @@ pub fn hitbox_collision(
                 // `landing_margin`; otherwise it is just landing on the top (or
                 // bottom) face, or skimming along the seam between two blocks,
                 // and must not be classified as a side hit.
-                let horizontal_motion = movement_speed.get();
+                let horizontal_motion = *movement_speed;
                 let vertical_overlap = player_bottom > block_top + landing_margin
                     && player_top < block_bottom - landing_margin;
                 let horizontal_side_hit = vertical_overlap && if current_mode != "2" {
@@ -140,13 +140,13 @@ pub fn hitbox_collision(
                     w: 35.0,
                     h: 3.0
                 }) {
-                    if velocity_y.get() >= 0.0 {
+                    if *velocity_y >= 0.0 {
                         *is_on_ground = true;
                         if *current_gamemode != GameMode::Ball {
                             *rotation = 0.0;
                         }
                         player.y = obj_y as f32 - 19.0 + player_cam_y as f32;
-                        velocity_y.set(0.0);
+                        *velocity_y = 0.0;
                     } else {
                         *touching_block_ceiling = true;
                         player.y = obj_y as f32 - 21.0 + player_cam_y as f32;
@@ -161,8 +161,8 @@ pub fn hitbox_collision(
                     w: 35.0,
                     h: 3.0
                 }) {
-                    if velocity_y.get() <= 0.0 {
-                        if gravity.get() < 0.0 {
+                    if *velocity_y <= 0.0 {
+                        if *gravity < 0.0 {
                             *is_on_ground = true;
                         }
 
@@ -170,7 +170,7 @@ pub fn hitbox_collision(
                             *rotation = 0.0;
                         }
                         player.y = obj_y as f32 + 61.0 + player_cam_y as f32;
-                        velocity_y.set(0.0);
+                        *velocity_y = 0.0;
                     } else {
                         *touching_block_ceiling = true;
                         player.y = obj_y as f32 + 65.0 + player_cam_y as f32;
@@ -195,23 +195,23 @@ pub fn hitbox_collision(
                 }) {
                     if !*on_pad {
                         if object.id == 3 {
-                            if gravity.get() > 0.0 {
-                                velocity_y.set(-15.0)
+                            if *gravity > 0.0 {
+                                *velocity_y = -15.0
                             } else {
-                                velocity_y.set(15.0)
+                                *velocity_y = 15.0
                             }
                         } else if object.id == 21 {
                             // Upright gravity pads set inverted gravity; upside-down
                             // pads set normal gravity, regardless of prior gravity.
                             let normalized_rotation = object.rotation.rem_euclid(360);
                             if normalized_rotation == 0 {
-                                velocity_y.set(-7.0);
-                                gravity.set(-default_gravity);
-                                jump_force.set(-default_jump_force);
+                                *velocity_y = -7.0;
+                                *gravity = -default_gravity;
+                                *jump_force = -default_jump_force;
                             } else {
-                                velocity_y.set(7.0);
-                                gravity.set(default_gravity);
-                                jump_force.set(default_jump_force)
+                                *velocity_y = 7.0;
+                                *gravity = default_gravity;
+                                *jump_force = default_jump_force
                             }
                         }
 
@@ -230,20 +230,20 @@ pub fn hitbox_collision(
                 }) {
                     if *on_orb && jump_held {
                         if object.id == 4 {
-                            if gravity.get() > 0.0 {
-                                velocity_y.set(-13.0);
+                            if *gravity > 0.0 {
+                                *velocity_y = -13.0;
                             } else {
-                                velocity_y.set(13.0);
+                                *velocity_y = 13.0;
                             }
                         } else if object.id == 22 {
-                            if gravity.get() > 0.0 {
-                                velocity_y.set(-7.0);
-                                gravity.set(-default_gravity);
-                                jump_force.set(-default_jump_force);
+                            if *gravity > 0.0 {
+                                *velocity_y = -7.0;
+                                *gravity = -default_gravity;
+                                *jump_force = -default_jump_force;
                             } else {
-                                velocity_y.set(7.0);
-                                gravity.set(default_gravity);
-                                jump_force.set(default_jump_force)
+                                *velocity_y = 7.0;
+                                *gravity = default_gravity;
+                                *jump_force = default_jump_force
                             }
                         } else if object.id == 26 {
                             *kill_player = true
@@ -263,11 +263,11 @@ pub fn hitbox_collision(
                     h: if object.rotation == 0 || object.rotation == 180 || object.rotation == -180 { 80.0 } else { 20.0 }
                 }) {
                     if object.id == 5 {
-                        jump_force.set(-default_jump_force);
-                        gravity.set(-default_gravity);
+                        *jump_force = -default_jump_force;
+                        *gravity = -default_gravity;
                     } else if object.id == 6 {
-                        jump_force.set(default_jump_force);
-                        gravity.set(default_gravity);
+                        *jump_force = default_jump_force;
+                        *gravity = default_gravity;
                     } else if object.id == 8 {
                         *current_gamemode = GameMode::Cube;
                         *cc_1003 = GREEN;
@@ -281,13 +281,13 @@ pub fn hitbox_collision(
                         *current_gamemode = GameMode::Wave;
                         *cc_1003 = Color::from_rgba(0, 255, 255, 255)
                     } else if object.id == 17 {
-                        movement_speed.set(default_movement_speed * 0.85);
+                        *movement_speed = default_movement_speed * 0.85;
                     } else if object.id == 18 {
-                        movement_speed.set(default_movement_speed);
+                        *movement_speed = default_movement_speed;
                     } else if object.id == 19 {
-                        movement_speed.set(default_movement_speed * 1.4);
+                        *movement_speed = default_movement_speed * 1.4;
                     } else if object.id == 20 {
-                        movement_speed.set(default_movement_speed * 1.8);
+                        *movement_speed = default_movement_speed * 1.8;
                     }
 
                 }
@@ -316,7 +316,7 @@ pub fn hitbox_collision(
                         online_levels_beaten.push(level_id);
                         *stars += online_level_diff as u32
                     }
-                    game_state.set(GameState::LevelComplete)
+                    *game_state = GameState::LevelComplete
                 }
             }
 

@@ -1,12 +1,10 @@
-use std::cell::Cell;
-
 use macroquad::prelude::*;
 
 use crate::{funcs::*, types::GameMode};
 
 pub fn physics_handle(
     player: &mut Rect,
-    velocity_y: &Cell<f32>,
+    velocity_y: &mut f32,
     on_ground: &mut bool,
     rotation: &mut f32,
     world_offset: &mut f32,
@@ -22,7 +20,7 @@ pub fn physics_handle(
     let top_margin = game_height() * 0.35;
     let bottom_margin = game_height() * 0.75;
 
-    player.y += (velocity_y.get() + accel * (1.0 - time_scale) / 2.0) * time_scale;
+    player.y += (*velocity_y + accel * (1.0 - time_scale) / 2.0) * time_scale;
     // *velocity_y += gravity;
 
     // if is_mouse_button_down(MouseButton::Left) && *on_ground {
@@ -44,7 +42,7 @@ pub fn physics_handle(
     let ground_screen_y = ground_y + *player_cam_y;
     if player.y > ground_screen_y {
         player.y = ground_screen_y;
-        velocity_y.set(0.0);
+        *velocity_y = 0.0;
         *on_ground = true;
         if *current_gamemode != GameMode::Ball {
             *rotation = 0.0

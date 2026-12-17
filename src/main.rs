@@ -1,4 +1,4 @@
-use std::{cell::Cell, collections::HashMap, rc::Rc};
+use std::collections::HashMap;
 
 use game::{loading::load_level, parsing::parse_level_download_response};
 use macroquad::prelude::*;
@@ -13,7 +13,6 @@ use gr_rodio::*;
 mod funcs;
 mod types;
 use funcs::*;
-use mlua::{Function, Table};
 use types::*;
 
 mod game;
@@ -647,7 +646,7 @@ async fn main() {
     let name_search_url: String = format!("{}level-name-search.php?ver={}", main_url, version);
 
     println!("Defining important game variables..");
-    let game_state: Shared<GameState> = Shared::<GameState>(Rc::new(Cell::new(GameState::Menu)));
+    let mut game_state: GameState = GameState::Menu;
     let mut back_button_destination: GameState = GameState::Menu;
     let mut level_list_back_destination: GameState = GameState::CreatorMenu;
     let mut backspace_destination: GameState = GameState::LevelSelect;
@@ -672,18 +671,18 @@ async fn main() {
     println!("Last object id: {}", obj_types.len());
 
     println!("Defining physics values..");
-    let velocity_y: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.0)));
-    let gravity: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.8)));
-    let default_gravity: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(gravity.0.get())));
-    let jump_force: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(13.0)));
-    let default_jump_force: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(jump_force.0.get())));
+    let mut velocity_y: f32 = 0.0;
+    let mut gravity: f32 = 0.8;
+    let default_gravity: f32 = gravity;
+    let mut jump_force: f32 = 13.0;
+    let default_jump_force: f32 = jump_force;
     let mut rotation: f32 = 0.0;
-    let movement_speed: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(6.0)));
-    let default_movement_speed: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(movement_speed.0.get())));
-    let ship_power: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.7)));
-    let ship_falling_speed: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(0.5)));
-    let vertical_wave_speed: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(1.1)));
-    let game_tps: Shared<f32> = Shared::<f32>(Rc::new(Cell::new(60.0)));
+    let mut movement_speed: f32 = 6.0;
+    let default_movement_speed: f32 = movement_speed;
+    let ship_power: f32 = 0.7;
+    let ship_falling_speed: f32 = 0.5;
+    let vertical_wave_speed: f32 = 1.1;
+    let game_tps: f32 = 60.0;
 
     println!("Setting up editor stuff..");
     let mut current_tab: u8 = 1;
@@ -1037,65 +1036,11 @@ async fn main() {
         }
     }
 
-    println!("Loading mods...");
-    let mod_paths_kinda = std::fs::read_dir("./mods").unwrap();
-    let mut mods: Vec<Table> = vec![];
-
-    // Change this to false to disable the mod loader
-    let load_mods: bool = true;
-
-    let lua = mlua::Lua::new();
-
-    // This loads all the mods
-    for path in mod_paths_kinda {
-        let path_str = path.unwrap().path().to_str().unwrap().to_string();
-
-        let mod_content: String = std::fs::read_to_string(path_str).unwrap();
-
-        let lua_mod: Table = lua.load(mod_content).eval().unwrap();
-
-        mods.push(lua_mod);
-    }
-
-    // Exposing stuff to lua
-    lua.globals().set("velocity_y", velocity_y.clone()).unwrap();
-    lua.globals().set("gravity", gravity.clone()).unwrap();
-    lua.globals().set("default_gravity", default_gravity.clone()).unwrap();
-    lua.globals().set("jump_force", jump_force.clone()).unwrap();
-    lua.globals().set("default_jump_force", default_jump_force.clone()).unwrap();
-    lua.globals().set("movement_speed", movement_speed.clone()).unwrap();
-    lua.globals().set("default_movement_speed", default_movement_speed.clone()).unwrap();
-    lua.globals().set("ship_power", ship_power.clone()).unwrap();
-    lua.globals().set("ship_falling_speed", ship_falling_speed.clone()).unwrap();
-    lua.globals().set("game_state", game_state.clone()).unwrap();
-    lua.globals().set("vertical_wave_speed", vertical_wave_speed.clone()).unwrap();
-    lua.globals().set("game_tps", game_tps.clone()).unwrap();
-
-    let font_clone = font.clone();
-    let draw_text_lua_func = lua.create_function(move |_, (text, x, y, size, r, g, b, a): (String, f32, f32, u8, u8, u8, u8, u8)| {
-        draw_text_pro(&text, x, y, size, Color::from_rgba(r, g, b, a), &font_clone);
-        Ok(())
-    }).unwrap();
-
-    lua.globals().set("draw_text", draw_text_lua_func).unwrap();
-
-    // This runs all of the setup functions of all the mods
-    for lua_mod in mods.clone() {
-        let active: bool = lua_mod.get("enabled").unwrap();
-
-        if active && load_mods {
-            let setup_func: Function = lua_mod.get("setup").unwrap();
-
-            setup_func.call::<()>(()).unwrap();
-        }
-    }
-
     println!("Preparing main loop...");
     play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
     let mut fullscreen: bool = false;
 
     let mut tick_accumulator: f32 = 0.0;
-    let mut mod_tick_progress: f32 = 0.0;
     let frame_clock: std::time::Instant = std::time::Instant::now();
     let mut next_frame_time: f64 = 0.0;
     let mut was_playing: bool = false;
@@ -1103,18 +1048,6 @@ async fn main() {
     let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
-
-    let run_mod_loops = || {
-        for lua_mod in mods.clone() {
-            let active: bool = lua_mod.get("enabled").unwrap();
-
-            if active && load_mods {
-                let loop_func: Function = lua_mod.get("loop").unwrap();
-
-                loop_func.call::<()>(()).unwrap();
-            }
-        }
-    };
 
     loop {
         // F11 toggles fullscreen, the game stays letterboxed to 16:9 either way
@@ -1144,12 +1077,7 @@ async fn main() {
         let snapped_y_bugged = (((mouse_y - (snapped_cam_y * 5)) - (game_height() - (600.0 + screen_height_range)) as i32) / grid_size as i32) * grid_size as i32;
         let snapped_y: i32 = snapped_y_bugged - if snapped_y_bugged <= -40 { 40 } else { 0 };
 
-        // This runs the loop function of all the loaded mods
-        if !matches!(game_state.0.get(), GameState::Playing) {
-            run_mod_loops();
-        }
-
-        let current_game_state = game_state.0.get();
+        let current_game_state = game_state;
         let is_editor_flow = |state: GameState| matches!(
             state,
             GameState::Editor | GameState::LevelSettings | GameState::LevelUpload
@@ -1164,7 +1092,7 @@ async fn main() {
         }
         previous_game_state = current_game_state;
 
-        match game_state.0.get() {
+        match game_state {
             GameState::Menu => {
                 play_button.update(delta_time);
                 creator_button.update(delta_time);
@@ -1172,15 +1100,15 @@ async fn main() {
                 chat_button.update(delta_time);
 
                 if play_button.is_clicked() {
-                    game_state.0.set(GameState::LevelSelect)
+                    game_state = GameState::LevelSelect
                 }
 
                 if creator_button.is_clicked() {
-                    game_state.0.set(GameState::CreatorMenu)
+                    game_state = GameState::CreatorMenu
                 }
 
                 if account_button.is_clicked() {
-                    game_state.0.set(GameState::AccountPage);
+                    game_state = GameState::AccountPage;
                 }
 
                 if chat_button.is_clicked() {
@@ -1191,7 +1119,7 @@ async fn main() {
                         .read_to_string()
                         .unwrap();
 
-                    game_state.0.set(GameState::ChatMenu);
+                    game_state = GameState::ChatMenu;
                 }
 
                 if is_key_pressed(KeyCode::Slash) {
@@ -1224,14 +1152,14 @@ async fn main() {
 
                     if load_level_result == "ok" {
                         backspace_destination = GameState::LevelSelect;
-                        game_state.0.set(GameState::Playing)
+                        game_state = GameState::Playing
                     } else {
                         println!("Problem loading level: {}", load_level_result);
                     }
                 }
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::Menu)
+                    game_state = GameState::Menu
                 }
 
                 if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_level > 0 {
@@ -1248,7 +1176,6 @@ async fn main() {
                     // Just entered the level, start from a clean slate
                     playing_start_colors = (cc_1001, cc_1002);
                     tick_accumulator = 0.0;
-                    mod_tick_progress = 0.0;
                     jump_press_pending = false;
                     jump_release_pending = false;
                     prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
@@ -1269,10 +1196,10 @@ async fn main() {
                     cc_1002 = playing_start_colors.1;
                     current_gamemode = GameMode::Cube;
                     cc_1003 = GREEN;
-                    velocity_y.0.set(0.0);
-                    movement_speed.0.set(default_movement_speed.clone().0.get());
-                    gravity.0.set(default_gravity.0.get());
-                    jump_force.0.set(default_jump_force.0.get());
+                    velocity_y = 0.0;
+                    movement_speed = default_movement_speed.clone();
+                    gravity = default_gravity;
+                    jump_force = default_jump_force;
                     if level_mode != 2 {
                         player_trail.clear();
                     }
@@ -1281,14 +1208,14 @@ async fn main() {
 
                     stop_audio(&sink);
                     play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
-                    game_state.0.set(backspace_destination)
+                    game_state = backspace_destination
                 } else {
                     let tick_dt: f32 = 1.0 / PHYSICS_HZ;
-                    let time_scale: f32 = game_tps.0.get().max(1.0) / PHYSICS_HZ;
+                    let time_scale: f32 = game_tps.max(1.0) / PHYSICS_HZ;
                     tick_accumulator = (tick_accumulator + delta_time).min(tick_dt * MAX_TICKS_PER_FRAME);
 
                     while tick_accumulator >= tick_dt
-                    && matches!(game_state.0.get(), GameState::Playing) {
+                    && matches!(game_state, GameState::Playing) {
                         tick_accumulator -= tick_dt;
 
                         let jump_pressed: bool = std::mem::take(&mut jump_press_pending);
@@ -1299,12 +1226,6 @@ async fn main() {
                             || is_key_down(KeyCode::Up);
 
                         prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
-
-                        while mod_tick_progress <= 0.000001 {
-                            run_mod_loops();
-                            mod_tick_progress += 1.0;
-                        }
-                        mod_tick_progress -= time_scale;
 
                         centered_player = Rect {
                             x: player.x - 20.0,
@@ -1321,10 +1242,10 @@ async fn main() {
                         let accel: f32 = match current_gamemode {
                             GameMode::Cube => {
                                 playing::physics::cube::physics_handle(
-                                    &velocity_y.0,
-                                    gravity.0.get(),
+                                    &mut velocity_y,
+                                    gravity,
                                     &mut on_ground,
-                                    jump_force.0.get(),
+                                    jump_force,
                                     jump_held,
                                     time_scale
                                 )
@@ -1332,10 +1253,10 @@ async fn main() {
                             GameMode::Ship => {
                                 playing::physics::ship::physics_handle(
                                     touching_block_ceiling,
-                                    gravity.0.get(),
-                                    &velocity_y.0,
-                                    ship_power.0.get(),
-                                    ship_falling_speed.0.get(),
+                                    gravity,
+                                    &mut velocity_y,
+                                    ship_power,
+                                    ship_falling_speed,
                                     jump_held,
                                     time_scale,
                                     &mut rotation,
@@ -1345,9 +1266,9 @@ async fn main() {
                             GameMode::Ball => {
                                 playing::physics::ball::physics_handle(
                                     &mut on_ground,
-                                    &velocity_y.0,
-                                    &gravity.0,
-                                    &jump_force.0,
+                                    &mut velocity_y,
+                                    &mut gravity,
+                                    &mut jump_force,
                                     &mut player.y,
                                     jump_pressed,
                                     time_scale,
@@ -1357,10 +1278,10 @@ async fn main() {
                             }
                             GameMode::Wave => {
                                 playing::physics::wave::physics_handle(
-                                    &velocity_y.0,
-                                    &gravity.0,
-                                    &vertical_wave_speed.0,
-                                    movement_speed.0.get(),
+                                    &mut velocity_y,
+                                    gravity,
+                                    vertical_wave_speed,
+                                    movement_speed,
                                     jump_held,
                                     &mut rotation,
                                     &current_mode
@@ -1376,11 +1297,11 @@ async fn main() {
 
                         playing::physics::main_physics::physics_handle(
                             &mut player,
-                            &velocity_y.0,
+                            &mut velocity_y,
                             &mut on_ground,
                             &mut rotation,
                             &mut world_offset,
-                            movement_speed.0.get(),
+                            movement_speed,
                             &current_mode,
                             &mut player_cam_y,
                             time_scale,
@@ -1396,13 +1317,13 @@ async fn main() {
                             &obj_grid,
                             &mut world_offset,
                             player_cam_y,
-                            &velocity_y.0,
-                            &gravity.0,
-                            default_gravity.0.get(),
-                            &jump_force.0,
-                            default_jump_force.0.get(),
-                            &movement_speed.0,
-                            default_movement_speed.clone().0.get(),
+                            &mut velocity_y,
+                            &mut gravity,
+                            default_gravity,
+                            &mut jump_force,
+                            default_jump_force,
+                            &mut movement_speed,
+                            default_movement_speed,
                             &mut kill_player,
                             &mut on_ground,
                             &mut touching_block_ceiling,
@@ -1411,7 +1332,7 @@ async fn main() {
                             &mut cc_1001,
                             &mut cc_1002,
                             &mut cc_1003,
-                            &game_state.0,
+                            &mut game_state,
                             &mut on_pad,
                             &mut stars,
                             &mut main_levels,
@@ -1431,10 +1352,10 @@ async fn main() {
                             world_offset = 0.0;
                             current_gamemode = GameMode::Cube;
                             cc_1003 = GREEN;
-                            velocity_y.0.set(0.0);
-                            movement_speed.0.set(default_movement_speed.0.get());
-                            gravity.0.set(default_gravity.0.get());
-                            jump_force.0.set(default_jump_force.0.get());
+                            velocity_y = 0.0;
+                            movement_speed = default_movement_speed;
+                            gravity = default_gravity;
+                            jump_force = default_jump_force;
                             player_cam_y = 0.0;
                             kill_player = false;
                             player_trail.clear();
@@ -1457,25 +1378,25 @@ async fn main() {
                             ));
                         }
 
-                        if movement_speed.0.get() > default_movement_speed.0.get() * 1.3 {
+                        if movement_speed > default_movement_speed * 1.3 {
                             if current_mode == "2" {
                                 if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A) {
-                                    bg_offset -= 0.4 * movement_speed.0.get() * time_scale
+                                    bg_offset -= 0.4 * movement_speed * time_scale
                                 } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D) {
-                                    bg_offset += 0.4 * movement_speed.0.get() * time_scale
+                                    bg_offset += 0.4 * movement_speed * time_scale
                                 }
                             } else {
-                                bg_offset += 0.4 * movement_speed.0.get() * time_scale
+                                bg_offset += 0.4 * movement_speed * time_scale
                             }
                         } else {
                             if current_mode == "2" {
                                 if is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A) {
-                                    bg_offset -= 0.2 * movement_speed.0.get() * time_scale
+                                    bg_offset -= 0.2 * movement_speed * time_scale
                                 } else if is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D) {
-                                    bg_offset += 0.2 * movement_speed.0.get() * time_scale
+                                    bg_offset += 0.2 * movement_speed * time_scale
                                 }
                             } else {
-                                bg_offset += 0.2 * movement_speed.0.get() * time_scale
+                                bg_offset += 0.2 * movement_speed * time_scale
                             }
                         }
 
@@ -1506,7 +1427,7 @@ async fn main() {
                 level_packs_button.update(delta_time);
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::Menu)
+                    game_state = GameState::Menu
                 }
 
                 if featured_button.is_clicked() && !level_list_loading {
@@ -1535,11 +1456,11 @@ async fn main() {
                     });
                     back_button_destination = GameState::CreatorMenu;
                     level_list_back_destination = GameState::CreatorMenu;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 if editor_keybinds_button.is_clicked() {
-                    game_state.0.set(GameState::EditorKeybinds);
+                    game_state = GameState::EditorKeybinds;
                 }
 
                 if clear_level_button.is_clicked() {
@@ -1567,11 +1488,11 @@ async fn main() {
                         main_levels.clone()
                     );
 
-                    game_state.0.set(GameState::Editor)
+                    game_state = GameState::Editor
                 }
 
                 if search_button.is_clicked() {
-                    game_state.0.set(GameState::SearchPage);
+                    game_state = GameState::SearchPage;
                 }
 
                 if level_packs_button.is_clicked() {
@@ -1592,7 +1513,7 @@ async fn main() {
                         });
                     }
                     level_packs_scroll = 0.0;
-                    game_state.0.set(GameState::LevelPacksMenu)
+                    game_state = GameState::LevelPacksMenu
                 }
             }
 
@@ -1644,7 +1565,7 @@ async fn main() {
 
                 if editor_back_button.is_clicked() {
                     player_trail.clear();
-                    game_state.0.set(GameState::CreatorMenu)
+                    game_state = GameState::CreatorMenu
                 }
 
                 if editor_options_button.is_clicked() {
@@ -1657,7 +1578,7 @@ async fn main() {
                     grnd_blue_textbox.input = (cc_1002.b * 255.0).floor().to_string();
 
                     level_options_type = 1;
-                    game_state.0.set(GameState::LevelSettings)
+                    game_state = GameState::LevelSettings
                 }
 
                 if edit_obj_button.is_clicked() && selected_obj == 23 {
@@ -1677,11 +1598,11 @@ async fn main() {
                     bg_blue_textbox.input = (color_trigger_color.b * 255.0).floor().to_string();
 
                     level_options_type = 2;
-                    game_state.0.set(GameState::LevelSettings)
+                    game_state = GameState::LevelSettings
                 }
 
                 if editor_upload_button.is_clicked() {
-                    game_state.0.set(GameState::LevelUpload);
+                    game_state = GameState::LevelUpload;
                 }
 
                 if build_tab_button.is_clicked() {
@@ -1702,7 +1623,7 @@ async fn main() {
                     stop_audio(&sink);
                     play_audio_path(&current_song, master_volume, false, &sink);
                     backspace_destination = GameState::Editor;
-                    game_state.0.set(GameState::Playing)
+                    game_state = GameState::Playing
                 }
 
                 if editor_save_button.is_clicked() {
@@ -1780,17 +1701,17 @@ async fn main() {
                     cc_1002 = playing_start_colors.1;
                     current_gamemode = GameMode::Cube;
                     cc_1003 = GREEN;
-                    velocity_y.0.set(0.0);
-                    movement_speed.0.set(default_movement_speed.clone().0.get());
-                    gravity.0.set(default_gravity.0.get());
-                    jump_force.0.set(default_jump_force.0.get());
+                    velocity_y = 0.0;
+                    movement_speed = default_movement_speed.clone();
+                    gravity = default_gravity;
+                    jump_force = default_jump_force;
                     level_mode = 1;
                     player_cam_y = 0.0;
                     player_trail.clear();
 
                     stop_audio(&sink);
                     play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
-                    game_state.0.set(GameState::Menu)
+                    game_state = GameState::Menu
                 }
             }
 
@@ -1917,7 +1838,7 @@ async fn main() {
                     && grnd_red_parse_success
                     && grnd_green_parse_success
                     && grnd_blue_parse_success {
-                        game_state.0.set(GameState::Editor)
+                        game_state = GameState::Editor
                     }
                 }
 
@@ -1977,7 +1898,7 @@ async fn main() {
 
                 if back_button.is_clicked() {
                     show_level_not_found = false;
-                    game_state.0.set(GameState::CreatorMenu);
+                    game_state = GameState::CreatorMenu;
                 }
 
                 if level_download_button.is_clicked() {
@@ -2005,7 +1926,7 @@ async fn main() {
 
                         show_level_not_found = false;
                         back_button_destination = GameState::SearchPage;
-                        game_state.0.set(GameState::LevelPage);
+                        game_state = GameState::LevelPage;
                     } else {
                         show_level_not_found = true;
                     }
@@ -2039,7 +1960,7 @@ async fn main() {
                     });
                     back_button_destination = GameState::SearchPage;
                     level_list_back_destination = GameState::SearchPage;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 if search_name_button.is_clicked() && !level_list_loading {
@@ -2070,7 +1991,7 @@ async fn main() {
                     });
                     back_button_destination = GameState::SearchPage;
                     level_list_back_destination = GameState::SearchPage;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 if recent_button.is_clicked() && !level_list_loading {
@@ -2099,7 +2020,7 @@ async fn main() {
                     });
                     back_button_destination = GameState::SearchPage;
                     level_list_back_destination = GameState::SearchPage;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 if most_downloads_button.is_clicked() && !level_list_loading {
@@ -2128,7 +2049,7 @@ async fn main() {
                     });
                     back_button_destination = GameState::SearchPage;
                     level_list_back_destination = GameState::SearchPage;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 if most_likes_button.is_clicked() && !level_list_loading {
@@ -2157,7 +2078,7 @@ async fn main() {
                     });
                     back_button_destination = GameState::SearchPage;
                     level_list_back_destination = GameState::SearchPage;
-                    game_state.0.set(GameState::LevelList);
+                    game_state = GameState::LevelList;
                 }
 
                 level_id_textbox.input();
@@ -2177,7 +2098,7 @@ async fn main() {
                 }
 
                 if back_button.is_clicked() {
-                    game_state.0.set(back_button_destination);
+                    game_state = back_button_destination;
                 }
 
                 if level_play_button.is_clicked() {
@@ -2203,7 +2124,7 @@ async fn main() {
                     if load_level_result == "ok" {
                         level_mode = 3;
                         backspace_destination = GameState::LevelPage;
-                        game_state.0.set(GameState::Playing);
+                        game_state = GameState::Playing;
                     } else {
                         println!("Problem loading level: {}", load_level_result);
                     }
@@ -2254,7 +2175,7 @@ async fn main() {
                 password_show_hide_button.update(delta_time);
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::Menu);
+                    game_state = GameState::Menu;
                 }
 
                 if login_button.is_clicked() {
@@ -2316,7 +2237,7 @@ async fn main() {
                 }
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::Editor);
+                    game_state = GameState::Editor;
                 }
 
                 if upload_button.is_clicked() && logged_in {
@@ -2353,7 +2274,7 @@ async fn main() {
                 back_button.update(delta_time);
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::CreatorMenu);
+                    game_state = GameState::CreatorMenu;
                 }
             }
 
@@ -2363,7 +2284,7 @@ async fn main() {
                 chat_textbox.input();
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::Menu);
+                    game_state = GameState::Menu;
                 }
 
                 if send_chat_button.is_clicked()
@@ -2461,7 +2382,7 @@ async fn main() {
                                     let _ = sender.send(result);
                                 });
                                 level_list_back_destination = GameState::LevelPacksMenu;
-                                game_state.0.set(GameState::LevelList);
+                                game_state = GameState::LevelList;
                             }
                         }
                     }
@@ -2527,7 +2448,7 @@ async fn main() {
                 }
 
                 if back_button.is_clicked() {
-                    game_state.0.set(GameState::CreatorMenu);
+                    game_state = GameState::CreatorMenu;
                 }
             },
 
@@ -2607,26 +2528,26 @@ async fn main() {
 
                         show_level_not_found = false;
                         back_button_destination = GameState::LevelList;
-                        game_state.0.set(GameState::LevelPage);
+                        game_state = GameState::LevelPage;
                     } else {
                         show_level_not_found = true;
                     }
                 }
 
                 if back_button.is_clicked() {
-                    game_state.0.set(level_list_back_destination);
+                    game_state = level_list_back_destination;
                 }
             }
         }
 
-        if !matches!(game_state.0.get(), GameState::Playing) {
+        if !matches!(game_state, GameState::Playing) {
             was_playing = false;
         }
 
         // Drawing
         // Gameplay is drawn zoomed in so the player and obstacles are bigger,
         // every other screen uses the plain design space camera
-        if matches!(game_state.0.get(), GameState::Playing) {
+        if matches!(game_state, GameState::Playing) {
             set_camera(&gameplay_camera());
         } else {
             set_camera(&game_camera());
@@ -2656,7 +2577,7 @@ async fn main() {
             }
         );
 
-        match game_state.0.get() {
+        match game_state {
             GameState::Menu => {
                 draw_rectangle(
                     ((game_width() / 2.0) - ((logo_texture.width() * 0.13) / 2.0)) - 10.0,
@@ -2961,7 +2882,7 @@ async fn main() {
                                 source: None,
                                 rotation: draw_rotation,
                                 flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
-                                flip_y: gravity.0.get() <= 0.0,
+                                flip_y: gravity <= 0.0,
                                 pivot: None
                             }
                         );
@@ -3831,17 +3752,6 @@ async fn main() {
                 }
 
                 back_button.draw(false, None, 1.0, false, &font);
-            }
-        }
-
-        // Runs the draw function of every mod
-        for lua_mod in mods.clone() {
-            let active: bool = lua_mod.get("enabled").unwrap();
-
-            if active && load_mods {
-                let draw_func: Function = lua_mod.get("draw").unwrap();
-
-                draw_func.call::<()>(()).unwrap();
             }
         }
 

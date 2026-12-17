@@ -1,7 +1,5 @@
-use std::cell::Cell;
-
 pub fn physics_handle(
-    velocity_y: &Cell<f32>,
+    velocity_y: &mut f32,
     gravity: f32,
     on_ground: &mut bool,
     jump_force: f32,
@@ -9,13 +7,13 @@ pub fn physics_handle(
     time_scale: f32
 ) -> f32 {
     if jump_held && *on_ground {
-        velocity_y.set(velocity_y.get() - jump_force);
+        *velocity_y -= jump_force;
         *on_ground = false;
     }
 
-    if velocity_y.get() < 20.0
-    && velocity_y.get() > -20.0 {
-        velocity_y.set(velocity_y.get() + gravity * time_scale);
+    if *velocity_y < 20.0
+    && *velocity_y > -20.0 {
+        *velocity_y += gravity * time_scale;
         return gravity;
     }
 

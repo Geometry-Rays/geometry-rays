@@ -1,33 +1,31 @@
-use std::cell::Cell;
-
 use macroquad::input::is_key_down;
 
 pub fn physics_handle(
-    velocity_y: &Cell<f32>,
-    gravity: &Cell<f32>,
-    vertical_wave_speed: &Cell<f32>,
+    velocity_y: &mut f32,
+    gravity: f32,
+    vertical_wave_speed: f32,
     movement_speed: f32,
     jump_held: bool,
     rotation: &mut f32,
     current_mode: &String
 ) -> f32 {
     let wave_vertical_direction;
-    let wave_go_up_or_down: f32 = if gravity.get() > 0.0 {
-        -vertical_wave_speed.get()
+    let wave_go_up_or_down: f32 = if gravity > 0.0 {
+        -vertical_wave_speed
     } else {
-        vertical_wave_speed.get()
+        vertical_wave_speed
     };
 
     if jump_held {
-        velocity_y.set(wave_go_up_or_down * movement_speed);
-        if gravity.get() > 0.0 {
+        *velocity_y = wave_go_up_or_down * movement_speed;
+        if gravity > 0.0 {
             wave_vertical_direction = "up";
         } else {
             wave_vertical_direction = "down";
         }
     } else {
-        velocity_y.set(-(wave_go_up_or_down * movement_speed));
-        if gravity.get() > 0.0 {
+        *velocity_y = -(wave_go_up_or_down * movement_speed);
+        if gravity > 0.0 {
             wave_vertical_direction = "down";
         } else {
             wave_vertical_direction = "up";
