@@ -3661,11 +3661,11 @@ async fn main() {
                     }
 
                     draw_rectangle(170.0, y, game_width() - 210.0, row_height, GRAY);
-                    draw_rectangle_lines(170.0, y, game_width() - 210.0, row_height, 2.0, BLACK);
+                    draw_rectangle_lines(170.0, y, game_width() - 210.0, row_height, 10.0, BLACK);
                     draw_texture_ex(
                         &difficulties[pack.difficulty as usize],
                         70.0,
-                        y - 105.0,
+                        y - 110.0,
                         WHITE,
                         DrawTextureParams {
                             dest_size: Some(vec2(300.0, 300.0)),
@@ -3717,7 +3717,7 @@ async fn main() {
                     }
 
                     draw_rectangle(170.0, y, game_width() - 210.0, row_height, GRAY);
-                    draw_rectangle_lines(170.0, y, game_width() - 210.0, row_height, 2.0, BLACK);
+                    draw_rectangle_lines(170.0, y, game_width() - 210.0, row_height, 10.0, BLACK);
                     draw_texture_ex(
                         &difficulties[level.difficulty as usize],
                         70.0,
@@ -3733,11 +3733,11 @@ async fn main() {
 
                     // Match LevelPage: rated levels show the difficulty number and star.
                     if level.rated {
-                        draw_text_pro(&level.difficulty.to_string(), 230.0, y + 114.0, 19, BLACK, &font);
+                        draw_text_pro(&level.difficulty.to_string(), 230.0, y + 110.0, 19, BLACK, &font);
                         draw_texture_ex(
                             &star_texture,
                             120.0,
-                            y + 20.0,
+                            y + 16.0,
                             WHITE,
                             DrawTextureParams {
                                 dest_size: Some(vec2(star_texture.width() * 0.1, star_texture.height() * 0.1)),
