@@ -131,6 +131,134 @@ pub fn gameplay_camera() -> Camera2D {
     )
 }
 
+// The part of the design space that gameplay_camera() actually shows
+pub fn gameplay_view() -> Rect {
+    let anchor = vec2(GAMEPLAY_ANCHOR_X, GAME_DESIGN_HEIGHT / 1.15);
+
+    Rect::new(
+        anchor.x - anchor.x / GAMEPLAY_ZOOM,
+        anchor.y - anchor.y / GAMEPLAY_ZOOM,
+        GAME_DESIGN_WIDTH / GAMEPLAY_ZOOM,
+        GAME_DESIGN_HEIGHT / GAMEPLAY_ZOOM
+    )
+}
+
+// Whether something drawn at x, y could be visible. Uses a circle around it so
+// the answer is right for any rotation.
+pub fn is_in_view(view: Rect, x: f32, y: f32, size: Vec2) -> bool {
+    let radius = size.length() / 2.0;
+    let center = vec2(x, y) + size / 2.0;
+
+    center.x + radius >= view.x
+        && center.x - radius <= view.x + view.w
+        && center.y + radius >= view.y
+        && center.y - radius <= view.y + view.h
+}
+
+// Loads a texture with mipmaps. The game's textures are huge compared to the
+// size they're drawn at (800x800 drawn at 40x40), and without mipmaps that is
+// really slow on weaker GPUs and makes objects shimmer while they move.
+pub async fn load_game_texture(path: &str) -> Result<Texture2D, macroquad::Error> {
+    let texture = load_texture(path).await?;
+    let id = texture.raw_miniquad_id();
+
+    // SAFETY: only called from the main thread, and the context isn't kept
+    let ctx = unsafe { get_internal_gl().quad_context };
+    ctx.texture_generate_mipmaps(id);
+    ctx.texture_set_min_filter(
+        id,
+        miniquad::FilterMode::Linear,
+        miniquad::MipmapFilterMode::Linear
+    );
+
+    Ok(texture)
+}
+
+// Fixes two things NVIDIA's Linux driver does by default that make the game lag.
+// Other drivers ignore these variables, and ones the player set are kept.
+//
+// SAFETY: has to be called before the window is created (the driver only reads
+// these when OpenGL loads) and before any other threads exist.
+#[cfg(target_os = "linux")]
+pub unsafe fn setup_nvidia_vsync() {
+    let set_default = |name: &str, value: &str| {
+        if std::env::var_os(name).is_none() {
+            unsafe { std::env::set_var(name, value) };
+        }
+    };
+
+    // The driver queues up finished frames, so inputs show up a frame late
+    set_default("__GL_MaxFramesAllowed", "1");
+
+    // With multiple monitors the driver can sync to the wrong one, and if their
+    // refresh rates differ even slightly, frames get skipped and shown twice
+    let monitors = std::process::Command::new("xrandr").arg("--current").output();
+    if let Ok(monitors) = monitors
+    && let Some(name) = primary_monitor(&String::from_utf8_lossy(&monitors.stdout)) {
+        set_default("__GL_SYNC_DISPLAY_DEVICE", name);
+    }
+}
+
+// Finds the name of the primary monitor in xrandr's output
+#[cfg(target_os = "linux")]
+fn primary_monitor(xrandr_output: &str) -> Option<&str> {
+    xrandr_output
+        .lines()
+        .find(|line| line.contains(" connected primary "))?
+        .split_whitespace()
+        .next()
+}
+
+// Measured frame times wobble by a few milliseconds even when the monitor shows
+// frames perfectly evenly, and moving the level by the raw value looks like
+// stutter. This evens out that wobble, but never ends up more than half a frame
+// away from real time, so the game can't visibly speed up or slow down.
+pub struct FrameSmoother {
+    // The last few raw frame times
+    recent: [f32; 16],
+    next: usize,
+    // Real time that hasn't been handed out yet (negative if ahead)
+    debt: f32
+}
+
+impl FrameSmoother {
+    // Bigger differences than this are dropped frames, not wobble
+    const MAX_WOBBLE: f32 = 0.25;
+
+    pub fn new() -> Self {
+        Self { recent: [0.0; 16], next: 0, debt: 0.0 }
+    }
+
+    pub fn smooth(&mut self, delta_time: f32) -> f32 {
+        self.recent[self.next] = delta_time;
+        self.next = (self.next + 1) % self.recent.len();
+
+        // Averages only the middle half, so a dropped frame can't affect it and
+        // make the normal frames after it run too fast
+        let mut sorted = self.recent;
+        sorted.sort_unstable_by(f32::total_cmp);
+        let typical = sorted[4..12].iter().sum::<f32>() / 8.0;
+
+        let smoothed = typical + (self.debt + delta_time - typical) * 0.05;
+        let debt = self.debt + delta_time - smoothed;
+
+        if (delta_time - typical).abs() > typical * Self::MAX_WOBBLE
+        || debt.abs() > typical * 0.5 {
+            return self.catch_up(delta_time);
+        }
+
+        self.debt = debt;
+        smoothed
+    }
+
+    // Hands out this frame's real time plus everything still owed
+    fn catch_up(&mut self, delta_time: f32) -> f32 {
+        let owed = delta_time + self.debt;
+        self.debt = owed.min(0.0);
+        owed.max(0.0)
+    }
+}
+
 fn canvas_camera(canvas: Rect, dpi_scale: f32) -> Camera2D {
     canvas_camera_zoomed(
         canvas,
@@ -253,6 +381,100 @@ mod tests {
         assert!(
             (play_point.x - play_anchor.x - (ui_point.x - ui_anchor.x) * GAMEPLAY_ZOOM).abs() < 1e-4
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn finds_the_primary_monitor() {
+        let monitors = "Screen 0: minimum 8 x 8, current 3286 x 1080\n\
+            DVI-D-0 connected 1366x768+1920+312 (normal left) 609mm x 347mm\n   \
+            1366x768 59.79*+\n\
+            HDMI-0 connected primary 1920x1080+0+0 (normal left) 160mm x 90mm\n";
+
+        assert_eq!(primary_monitor(monitors), Some("HDMI-0"));
+        assert_eq!(primary_monitor("DP-1 disconnected primary (normal left)\n"), None);
+        assert_eq!(primary_monitor(""), None);
+    }
+
+    #[test]
+    fn gameplay_view_matches_the_gameplay_camera() {
+        let canvas = Rect::new(0.0, 0.0, GAME_DESIGN_WIDTH, GAME_DESIGN_HEIGHT);
+        let anchor = vec2(GAMEPLAY_ANCHOR_X, GAME_DESIGN_HEIGHT / 1.15);
+        let matrix = canvas_camera_zoomed(canvas, 1.0, GAMEPLAY_ZOOM, anchor).matrix();
+        let view = gameplay_view();
+
+        let top_left = matrix.transform_point3(vec3(view.x, view.y, 0.0));
+        let bottom_right = matrix.transform_point3(vec3(view.x + view.w, view.y + view.h, 0.0));
+
+        assert!((top_left - vec3(-1.0, 1.0, top_left.z)).length() < 1e-4);
+        assert!((bottom_right - vec3(1.0, -1.0, bottom_right.z)).length() < 1e-4);
+    }
+
+    #[test]
+    fn only_things_outside_the_view_are_culled() {
+        let view = Rect::new(0.0, 0.0, 100.0, 100.0);
+        let size = vec2(40.0, 40.0);
+
+        assert!(is_in_view(view, 50.0, 50.0, size));
+        assert!(is_in_view(view, -39.0, 50.0, size));
+        assert!(is_in_view(view, 99.0, 99.0, size));
+        assert!(!is_in_view(view, -60.0, 50.0, size));
+        assert!(!is_in_view(view, 50.0, 120.0, size));
+    }
+
+    #[test]
+    fn frame_smoother_removes_jitter_but_keeps_real_time() {
+        let mut smoother = FrameSmoother::new();
+        let (mut real, mut smoothed) = (0.0_f32, 0.0_f32);
+
+        for frame in 0..600 {
+            let delta = 1.0 / 60.0 + if frame % 2 == 0 { 0.003 } else { -0.003 };
+            let result = smoother.smooth(delta);
+            real += delta;
+            smoothed += result;
+
+            if frame > 120 {
+                assert!((result - 1.0 / 60.0).abs() < 0.0006, "{result}");
+            }
+        }
+        assert!((real - smoothed).abs() < 0.01);
+
+        // Hitches have to come through in full
+        assert!(smoother.smooth(0.1) > 0.09);
+    }
+
+    #[test]
+    fn dropped_frames_do_not_speed_the_game_up() {
+        let frame = 1.0 / 60.0;
+
+        for hitch in [0.022, 0.024, 0.03, 0.0333, 0.05, 0.1] {
+            let mut smoother = FrameSmoother::new();
+            for _ in 0..200 {
+                smoother.smooth(frame);
+            }
+
+            smoother.smooth(hitch);
+            for _ in 0..120 {
+                let speed = smoother.smooth(frame) / frame;
+                assert!((0.95..1.05).contains(&speed), "{speed}x after a {hitch}s frame");
+            }
+        }
+    }
+
+    #[test]
+    fn frame_smoother_never_drifts_from_real_time() {
+        let mut smoother = FrameSmoother::new();
+        let mut drift = 0.0_f32;
+
+        // Every switch between these frame rates, both ways
+        let rates = [60.0, 30.0, 60.0, 48.0, 60.0, 75.0, 144.0, 45.0, 60.0, 240.0, 50.0];
+        for rate in rates {
+            for _ in 0..200 {
+                let delta = 1.0 / rate;
+                drift += delta - smoother.smooth(delta);
+                assert!(drift.abs() < 0.02, "{drift}s off at {rate} fps");
+            }
+        }
     }
 
     #[test]
@@ -488,7 +710,7 @@ impl ObjectType {
         ObjectType {
             id,
             name: name.to_string(),
-            texture: load_texture(texture)
+            texture: load_game_texture(texture)
                 .await.expect("Failed to load name texture"),
             button: Button::new(
                 move || 140.0 + (x_sort as f32 * obj_btn_offset),

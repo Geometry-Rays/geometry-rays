@@ -34,6 +34,10 @@ const MAX_FPS: f64 = 240.0;
 const MAX_TICKS_PER_FRAME: f32 = 20.0;
 
 fn window_conf() -> Conf {
+    // SAFETY: this runs before the window is created or any threads are started
+    #[cfg(target_os = "linux")]
+    unsafe { setup_nvidia_vsync() };
+
     let small_vec = get_resized_rgba_bytes("./Resources/logo.png", 16).unwrap();
     let medium_vec = get_resized_rgba_bytes("./Resources/logo.png", 32).unwrap();
     let big_vec = get_resized_rgba_bytes("./Resources/logo.png", 64).unwrap();
@@ -72,7 +76,7 @@ async fn main() {
 
     // This sets up audio output
     let (_stream, stream_handle) = OutputStream::try_default().unwrap();
-    let sink = rodio_raw::Sink::try_new(&stream_handle).unwrap();
+    let sink = std::sync::Arc::new(rodio_raw::Sink::try_new(&stream_handle).unwrap());
 
     // Buttons
     let mut play_button = Button::new(
@@ -822,31 +826,31 @@ async fn main() {
 
     println!("Loading textures...");
     // Misc textures
-    let default_bg_no_gradient = load_texture("./Resources/default-bg-no-gradient.png")
+    let default_bg_no_gradient = load_game_texture("./Resources/default-bg-no-gradient.png")
         .await.expect("Failed to load background texture");
-    let default_bg = load_texture("./Resources/default-bg.png")
+    let default_bg = load_game_texture("./Resources/default-bg.png")
         .await.expect("Failed to load background texture");
-    let grnd_texture = load_texture("./Resources/ground.png")
+    let grnd_texture = load_game_texture("./Resources/ground.png")
         .await.expect("Failed to load ground texture");
-    let star_texture = load_texture("./Resources/star.png")
+    let star_texture = load_game_texture("./Resources/star.png")
         .await.expect("Failed to load star texture");
-    let downloads_texture = load_texture("./Resources/downloads.png")
+    let downloads_texture = load_game_texture("./Resources/downloads.png")
         .await.expect("Failed to load downloads texture");
-    let like_texture = load_texture("./Resources/like.png")
+    let like_texture = load_game_texture("./Resources/like.png")
         .await.expect("Failed to load like texture");
-    let dislike_texture = load_texture("./Resources/dislike.png")
+    let dislike_texture = load_game_texture("./Resources/dislike.png")
         .await.expect("Failed to load dislike texture");
-    let logo_texture = load_texture("./Resources/logo.png")
+    let logo_texture = load_game_texture("./Resources/logo.png")
         .await.expect("Failed to load logo texture");
 
     // Icon textures
-    let cube_texture = load_texture("./Resources/icons/cube.png")
+    let cube_texture = load_game_texture("./Resources/icons/cube.png")
         .await.expect("Failed to load cube texture");
-    let ship_texture = load_texture("./Resources/icons/ship.png")
+    let ship_texture = load_game_texture("./Resources/icons/ship.png")
         .await.expect("Failed to load ship texture");
-    let ball_texture = load_texture("./Resources/icons/ball.png")
+    let ball_texture = load_game_texture("./Resources/icons/ball.png")
         .await.expect("Failed to load ball texture");
-    let wave_texture = load_texture("./Resources/icons/wave.png")
+    let wave_texture = load_game_texture("./Resources/icons/wave.png")
         .await.expect("Failed to load wave texture");
 
     let mut difficulties: Vec<Texture2D> = vec![];
@@ -856,7 +860,7 @@ async fn main() {
     println!("Loading difficulty faces...");
     for i in 0..11 {
         difficulties.push(
-            load_texture(&format!("./Resources/difficulties/{}.png", i))
+            load_game_texture(&format!("./Resources/difficulties/{}.png", i))
                 .await.expect("Failed to load difficulty face")
         );
     }
@@ -1041,6 +1045,7 @@ async fn main() {
     let mut fullscreen: bool = false;
 
     let mut tick_accumulator: f32 = 0.0;
+    let mut frame_smoother: FrameSmoother = FrameSmoother::new();
     let frame_clock: std::time::Instant = std::time::Instant::now();
     let mut next_frame_time: f64 = 0.0;
     let mut was_playing: bool = false;
@@ -1066,6 +1071,8 @@ async fn main() {
         }
 
         let delta_time: f32 = get_frame_time();
+        // Evened out frame time, so gameplay scrolls smoothly
+        let smooth_delta_time: f32 = frame_smoother.smooth(delta_time);
         let mut render_alpha: f32 = 1.0;
 
         let mouse_x = game_mouse_position().0 as i32;
@@ -1212,7 +1219,7 @@ async fn main() {
                 } else {
                     let tick_dt: f32 = 1.0 / PHYSICS_HZ;
                     let time_scale: f32 = game_tps.max(1.0) / PHYSICS_HZ;
-                    tick_accumulator = (tick_accumulator + delta_time).min(tick_dt * MAX_TICKS_PER_FRAME);
+                    tick_accumulator = (tick_accumulator + smooth_delta_time).min(tick_dt * MAX_TICKS_PER_FRAME);
 
                     while tick_accumulator >= tick_dt
                     && matches!(game_state, GameState::Playing) {
@@ -1359,7 +1366,12 @@ async fn main() {
                             player_cam_y = 0.0;
                             kill_player = false;
                             player_trail.clear();
-                            restart_audio(&sink);
+                            // Seeking waits for the audio thread, which can take
+                            // multiple frames, so don't make the game wait for it
+                            let restart_sink = sink.clone();
+                            std::thread::spawn(move || {
+                                let _ = restart_sink.try_seek(std::time::Duration::ZERO);
+                            });
                             respawned = true;
                         }
 
@@ -2555,27 +2567,31 @@ async fn main() {
 
         clear_background(BLACK);
 
-        draw_texture_ex(
-            &default_bg_no_gradient,
-            -50.0,
-            -75.0,
-            if old_theme {
-                Color::from_rgba(50, 50, 50, 255)
-            } else {
-                Color::from_rgba(20, 20, 20, 255)
-            },
-            DrawTextureParams {
-                dest_size: Some(Vec2 {
-                    x: default_bg_no_gradient.width() * game_width() as f32 * 0.0008,
-                    y: default_bg_no_gradient.height() * game_width() as f32 * 0.0008
-                }),
-                source: None,
-                rotation: 0.0,
-                flip_x: false,
-                flip_y: false,
-                pivot: None
-            }
-        );
+        // Gameplay and the editor cover the whole screen with their own opaque
+        // background, so drawing this one under it would just waste GPU time
+        if !matches!(game_state, GameState::Playing | GameState::Editor) {
+            draw_texture_ex(
+                &default_bg_no_gradient,
+                -50.0,
+                -75.0,
+                if old_theme {
+                    Color::from_rgba(50, 50, 50, 255)
+                } else {
+                    Color::from_rgba(20, 20, 20, 255)
+                },
+                DrawTextureParams {
+                    dest_size: Some(Vec2 {
+                        x: default_bg_no_gradient.width() * game_width() as f32 * 0.0008,
+                        y: default_bg_no_gradient.height() * game_width() as f32 * 0.0008
+                    }),
+                    source: None,
+                    rotation: 0.0,
+                    flip_x: false,
+                    flip_y: false,
+                    pivot: None
+                }
+            );
+        }
 
         match game_state {
             GameState::Menu => {
@@ -2819,6 +2835,7 @@ async fn main() {
                     );
                 }
 
+                let view = gameplay_view();
                 let ordered_layers = ordered_object_layers(&obj_grid);
                 let draw_playing_objects = |layer_filter: &dyn Fn(i16) -> bool| {
                     for layer in ordered_layers.iter().copied().filter(|layer| layer_filter(*layer)) {
@@ -2828,19 +2845,25 @@ async fn main() {
                             let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
 
                             if object.hide == 0 && !hidden_obj_types.contains(&object.id) {
-                                let rotation_f32: f32 = object.rotation as f32;
+                                let texture = &obj_types[&object.id].texture;
+                                let scale = if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 };
+                                let size = texture.size() * scale;
+                                let x = object.x as f32 - if matches!(object.id, 8 | 9 | 24 | 25) { 40.0 } else { 0.0 } - draw_world_offset;
+                                let y = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y;
+
+                                if !is_in_view(view, x, y, size) {
+                                    continue;
+                                }
+
                                 draw_texture_ex(
-                                    &obj_types[&(object.id)].texture,
-                                    object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
-                                    obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y,
+                                    texture,
+                                    x,
+                                    y,
                                     WHITE,
                                     DrawTextureParams {
-                                        dest_size: Some(vec2(
-                                            obj_types[&(object.id)].texture.width() * if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 },
-                                            obj_types[&(object.id)].texture.height() * if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 }
-                                        )),
+                                        dest_size: Some(size),
                                         source: None,
-                                        rotation: rotation_f32.to_radians(),
+                                        rotation: (object.rotation as f32).to_radians(),
                                         flip_x: false,
                                         flip_y: false,
                                         pivot: None
@@ -3043,37 +3066,30 @@ async fn main() {
                     );
                 }
 
+                let editor_view = Rect::new(0.0, 0.0, game_width(), game_height());
                 for layer in ordered_object_layers(&obj_grid) {
                 for object in obj_grid.iter().filter(|object| (if object.layer == 0 { -1 } else { object.layer }) == layer) {
                     let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
 
-                    let rotation_f32: f32 = object.rotation as f32;
+                    let texture = &obj_types[&object.id].texture;
+                    let scale = if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 };
+                    let size = texture.size() * scale;
+                    let x = object.x as f32 - if matches!(object.id, 8 | 9 | 24 | 25) { 40.0 } else { 0.0 } - cam_pos_x * 5.0;
+                    let y = obj_y + cam_pos_y * 5.0;
+
+                    if !is_in_view(editor_view, x, y, size) {
+                        continue;
+                    }
+
                     draw_texture_ex(
-                        &obj_types[&(object.id)].texture,
-                        object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - cam_pos_x * 5.0,
-                        obj_y + cam_pos_y * 5.0,
+                        texture,
+                        x,
+                        y,
                         if object.selected { GREEN } else if object.hide != 0 { Color::from_rgba(0, 0, 0, 0) } else { WHITE },
                         DrawTextureParams {
-                            dest_size: Some(vec2(
-                                obj_types[&(object.id)].texture.width() * if object.id == 17
-                                || object.id == 18
-                                || object.id == 19
-                                || object.id == 20 {
-                                    0.1
-                                } else {
-                                    0.05
-                                },
-                                obj_types[&(object.id)].texture.height() * if object.id == 17
-                                || object.id == 18
-                                || object.id == 19
-                                || object.id == 20 {
-                                    0.1
-                                } else {
-                                    0.05
-                                }
-                            )),
+                            dest_size: Some(size),
                             source: None,
-                            rotation: rotation_f32.to_radians(),
+                            rotation: (object.rotation as f32).to_radians(),
                             flip_x: false,
                             flip_y: false,
                             pivot: None
