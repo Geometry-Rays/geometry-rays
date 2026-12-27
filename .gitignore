@@ -5,3 +5,4 @@ Cargo.lock
 /geometry-rays-fyre
 /geometry-rays-fyre.exe
 .DS_Store
+angle/

@@ -11,3 +11,6 @@ futures = "0.3.34"
 image = "0.25.10"
 crossbeam = "0.8.5"
 directories = "6.0.0"
+
+[patch.crates-io]
+miniquad = { path = "vendor/miniquad" }
