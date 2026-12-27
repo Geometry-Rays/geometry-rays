@@ -19,16 +19,6 @@ use types::*;
 mod game;
 use game::*;
 
-fn ordered_object_layers(objects: &[ObjectStruct]) -> Vec<i16> {
-    let mut layers: Vec<i16> = objects
-        .iter()
-        .map(|object| if object.layer == 0 { -1 } else { object.layer })
-        .collect();
-    layers.sort_unstable();
-    layers.dedup();
-    layers
-}
-
 const PHYSICS_HZ: f32 = 240.0;
 const MAX_FPS: f64 = 240.0;
 
@@ -2851,20 +2841,31 @@ async fn main() {
                     );
                 }
 
-                let ordered_layers = ordered_object_layers(&obj_grid);
+                let mut playing_order: Vec<&ObjectStruct> = obj_grid.iter().collect();
+                playing_order.sort_by_key(|object| if object.layer == 0 { -1 } else { object.layer });
                 let draw_playing_objects = |layer_filter: &dyn Fn(i16) -> bool| {
-                    for layer in ordered_layers.iter().copied().filter(|layer| layer_filter(*layer)) {
-                        for object in obj_grid.iter().filter(|object| {
-                            (if object.layer == 0 { -1 } else { object.layer }) == layer
-                        }) {
+                    for object in playing_order.iter().copied().filter(|object| {
+                        layer_filter(if object.layer == 0 { -1 } else { object.layer })
+                    }) {
+                        {
                             let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
 
                             if object.hide == 0 && !hidden_obj_types.contains(&object.id) {
+                                let cull_texture: &Texture2D = &obj_types[&(object.id)].texture;
+                                let cull_scale: f32 = if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 };
+                                let cull_w: f32 = cull_texture.width() * cull_scale;
+                                let cull_h: f32 = cull_texture.height() * cull_scale;
+                                let cull_x: f32 = object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset;
+                                let cull_y: f32 = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y;
+                                if !is_on_design_canvas(cull_x + cull_w / 2.0, cull_y + cull_h / 2.0, cull_w, cull_h) {
+                                    continue;
+                                }
+
                                 let rotation_f32: f32 = object.rotation as f32;
                                 draw_texture_ex(
                                     &obj_types[&(object.id)].texture,
-                                    object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset,
-                                    obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y,
+                                    cull_x,
+                                    cull_y,
                                     WHITE,
                                     DrawTextureParams {
                                         dest_size: Some(vec2(
@@ -3075,9 +3076,20 @@ async fn main() {
                     );
                 }
 
-                for layer in ordered_object_layers(&obj_grid) {
-                for object in obj_grid.iter().filter(|object| (if object.layer == 0 { -1 } else { object.layer }) == layer) {
+                let mut draw_order: Vec<&ObjectStruct> = obj_grid.iter().collect();
+                draw_order.sort_by_key(|object| if object.layer == 0 { -1 } else { object.layer });
+                for object in draw_order {
                     let obj_y = (game_height() / 1.15 - 25.0) + (object.y as f32 - 500.0);
+
+                    let cull_texture: &Texture2D = &obj_types[&(object.id)].texture;
+                    let cull_scale: f32 = if matches!(object.id, 17 | 18 | 19 | 20) { 0.1 } else { 0.05 };
+                    let cull_w: f32 = cull_texture.width() * cull_scale;
+                    let cull_h: f32 = cull_texture.height() * cull_scale;
+                    let cull_x: f32 = object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - cam_pos_x * 5.0;
+                    let cull_y: f32 = obj_y + cam_pos_y * 5.0;
+                    if !is_on_design_canvas(cull_x + cull_w / 2.0, cull_y + cull_h / 2.0, cull_w, cull_h) {
+                        continue;
+                    }
 
                     let rotation_f32: f32 = object.rotation as f32;
                     draw_texture_ex(
@@ -3120,7 +3132,6 @@ async fn main() {
                             RED
                         );
                     }
-                }
                 }
 
                 for point in &player_trail {
