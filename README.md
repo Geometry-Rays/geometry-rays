@@ -2,7 +2,7 @@
 
 Geometry Rays is a geometry dash fan game made in rust and macroquad.
 
-To build it first after cloning the repo you have to run `git submodule update --init --recursive`
+Look at ANGLE.md for instructions on how to properly build geometry rays
 
 ## Features
 
