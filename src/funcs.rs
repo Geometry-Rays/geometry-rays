@@ -102,6 +102,14 @@ pub fn game_height() -> f32 {
     GAME_DESIGN_HEIGHT
 }
 
+pub fn is_on_design_canvas(center_x: f32, center_y: f32, width: f32, height: f32) -> bool {
+    let radius = 0.5 * (width * width + height * height).sqrt();
+    center_x + radius >= 0.0
+        && center_x - radius <= game_width()
+        && center_y + radius >= 0.0
+        && center_y - radius <= game_height()
+}
+
 pub fn game_mouse_position() -> (f32, f32) {
     mouse_to_game(mouse_position(), game_canvas())
 }
@@ -666,4 +674,27 @@ pub fn get_resized_rgba_bytes(path: &str, size: u32) -> Result<Vec<u8>, Box<dyn 
     let img = ImageReader::open(path)?.decode()?.to_rgba8();
     let resized = image::imageops::resize(&img, size, size, image::imageops::Lanczos3);
     Ok(resized.into_raw())
+}
+
+#[cfg(test)]
+mod culling_tests {
+    use super::is_on_design_canvas;
+
+    #[test]
+    fn objects_inside_the_canvas_are_kept() {
+        assert!(is_on_design_canvas(640.0, 360.0, 40.0, 40.0));
+    }
+
+    #[test]
+    fn objects_far_outside_the_canvas_are_culled() {
+        assert!(!is_on_design_canvas(-500.0, 360.0, 40.0, 40.0));
+        assert!(!is_on_design_canvas(2000.0, 360.0, 40.0, 40.0));
+        assert!(!is_on_design_canvas(640.0, -500.0, 40.0, 40.0));
+        assert!(!is_on_design_canvas(640.0, 2000.0, 40.0, 40.0));
+    }
+
+    #[test]
+    fn objects_just_past_the_edge_but_still_touching_are_kept() {
+        assert!(is_on_design_canvas(1280.0 + 20.0, 360.0, 40.0, 40.0));
+    }
 }
