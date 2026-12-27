@@ -13,13 +13,12 @@ advertise the `EGL_ANGLE_platform_angle_d3d11on12` extension.
 
 ## Setup
 
-1. Copy your `Resources/` folder into this directory (it was not in the source archive).
-2. Clone with submodules (`git clone --recurse-submodules`, or `git submodule update --init`)
+1. Clone with submodules (`git clone --recurse-submodules`, or `git submodule update --init`)
    so `vendor/miniquad` is present.
-3. Download ANGLE (one time):
+2. Download ANGLE (one time):
    - macOS (arm64 and x64, needed for the universal build): `./fetch-angle.sh`
    - Windows (PowerShell, x64 and arm64): `powershell -ExecutionPolicy Bypass -File .\fetch-angle.ps1`
-4. `cargo run --release`
+3. `cargo run --release`
 
 macOS release builds: `./build-release.sh` builds arm64 and x86_64 and combines them with `lipo`.
 
