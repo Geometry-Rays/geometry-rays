@@ -1,0 +1,3 @@
+[submodule "vendor/miniquad"]
+	path = vendor/miniquad
+	url = https://github.com/Lncvrt/miniquad

@@ -2,12 +2,20 @@ name: Package Build
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  linux-x64:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
@@ -16,43 +24,152 @@ jobs:
       - run: |
           mkdir Geometry-Rays
           cp ./target/release/geometry-rays-fyre ./Geometry-Rays
-          cp -r Resources mods save-data Geometry-Rays
+          cp -r Resources save-data Geometry-Rays
       - uses: actions/upload-artifact@v7
         with:
-          name: Geometry-Rays-linux
+          name: Geometry-Rays-linux-x64
           path: Geometry-Rays
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ZIP="Geometry-Rays-${VERSION}-linux-x64.zip"
+          zip -r "$ZIP" Geometry-Rays
+          gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
 
-  windows:
-    runs-on: windows-latest
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
+      - run: sudo apt update && sudo apt install libasound2-dev pkg-config p7zip-full -y
+      - run: cargo build --release
+      - run: |
+          mkdir Geometry-Rays
+          cp ./target/release/geometry-rays-fyre ./Geometry-Rays
+          cp -r Resources save-data Geometry-Rays
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Geometry-Rays-linux-arm64
+          path: Geometry-Rays
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ZIP="Geometry-Rays-${VERSION}-linux-arm64.zip"
+          zip -r "$ZIP" Geometry-Rays
+          gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: rustfmt
+      - run: ./fetch-angle.ps1
+        shell: pwsh
       - run: cargo build --release
       - run: |
           mkdir Geometry-Rays
           Copy-Item .\target\release\geometry-rays-fyre.exe .\Geometry-Rays\
-          Copy-Item -Recurse Resources,mods,'save-data' -Destination .\Geometry-Rays
+          Copy-Item .\angle\windows-x86_64\* .\Geometry-Rays\
+          Copy-Item -Recurse Resources,'save-data' -Destination .\Geometry-Rays
         shell: pwsh
       - uses: actions/upload-artifact@v7
         with:
-          name: Geometry-Rays-windows
+          name: Geometry-Rays-windows-x64
           path: Geometry-Rays
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $zip = "Geometry-Rays-$version-windows-x64.zip"
+          Compress-Archive -Path Geometry-Rays -DestinationPath $zip
+          gh release upload $env:GITHUB_REF_NAME $zip --clobber
+        shell: pwsh
 
-  macos:
-    runs-on: macos-latest
+  windows-arm64:
+    runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt
-      - run: cargo build --release --target aarch64-apple-darwin
+      - run: ./fetch-angle.ps1
+        shell: pwsh
+      - run: rustup target add aarch64-pc-windows-msvc
+      - run: cargo build --release --target aarch64-pc-windows-msvc
       - run: |
           mkdir Geometry-Rays
-          cp ./target/aarch64-apple-darwin/release/geometry-rays-fyre ./Geometry-Rays/geometry-rays
-          cp -r Resources mods save-data Geometry-Rays
+          Copy-Item .\target\aarch64-pc-windows-msvc\release\geometry-rays-fyre.exe .\Geometry-Rays\
+          Copy-Item .\angle\windows-aarch64\* .\Geometry-Rays\
+          Copy-Item -Recurse Resources,'save-data' -Destination .\Geometry-Rays
+        shell: pwsh
       - uses: actions/upload-artifact@v7
         with:
-          name: Geometry-Rays-macos
+          name: Geometry-Rays-windows-arm64
           path: Geometry-Rays
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $zip = "Geometry-Rays-$version-windows-arm64.zip"
+          Compress-Archive -Path Geometry-Rays -DestinationPath $zip
+          gh release upload $env:GITHUB_REF_NAME $zip --clobber
+        shell: pwsh
+
+  macos-universal:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: rustfmt
+          target: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: bash fetch-angle.sh
+      - run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+      - run: |
+          mkdir Geometry-Rays
+          lipo -create -output ./Geometry-Rays/geometry-rays-fyre \
+            ./target/aarch64-apple-darwin/release/geometry-rays-fyre \
+            ./target/x86_64-apple-darwin/release/geometry-rays-fyre
+          for lib in libEGL.dylib libGLESv2.dylib; do
+            lipo -create -output "./Geometry-Rays/$lib" \
+              "./angle/macos-aarch64/$lib" "./angle/macos-x86_64/$lib"
+          done
+          cp ./angle/macos-aarch64/LICENSE ./Geometry-Rays/
+          cp -r Resources save-data Geometry-Rays
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Geometry-Rays-macos-universal
+          path: Geometry-Rays
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ZIP="Geometry-Rays-${VERSION}-macos-universal.zip"
+          zip -r "$ZIP" Geometry-Rays
+          gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
