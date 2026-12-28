@@ -656,6 +656,26 @@ async fn main() {
         true
     );
 
+    let mut official_song_button = Button::new(
+        || game_width() / 2.0 - 240.0 / 2.0 - 130.0,
+        || game_height() - 200.0,
+        || 240.0,
+        || 60.0,
+        "Official Song",
+        16,
+        true
+    );
+
+    let mut newgrounds_song_button = Button::new(
+        || game_width() / 2.0 - 240.0 / 2.0 + 130.0,
+        || game_height() - 200.0,
+        || 240.0,
+        || 60.0,
+        "Newgrounds Song",
+        16,
+        false
+    );
+
     let version: &str = env!("CARGO_PKG_VERSION");
 
     // Url's for server requests
@@ -813,6 +833,7 @@ async fn main() {
     ];
     let mut current_level: u8 = 0;
     let mut current_song: String = main_levels[0].song.to_string();
+    let mut current_song_type: i32 = 0;
     let mut current_song_index: u8 = 0;
     let hidden_obj_types: Vec<u16> = vec![
         15,
@@ -1753,6 +1774,19 @@ async fn main() {
                 plat_classic_button.update(delta_time);
                 bg_color_button.update(delta_time);
                 grnd_color_button.update(delta_time);
+                official_song_button.update(delta_time);
+                newgrounds_song_button.update(delta_time);
+
+                if official_song_button.is_clicked() {
+                    current_song_type = 0;
+                    official_song_button.is_disabled = true;
+                    newgrounds_song_button.is_disabled = false;
+                }
+                if newgrounds_song_button.is_clicked() {
+                    current_song_type = 1;
+                    official_song_button.is_disabled = false;
+                    newgrounds_song_button.is_disabled = true;
+                }
 
                 if back_button.is_clicked() {
                     let mut bg_red_parse_success: bool = false;
@@ -3372,6 +3406,9 @@ async fn main() {
 
             GameState::LevelSettings => {
                 if level_options_type == 1 {
+                    official_song_button.draw(false, None, 1.0, false, &font);
+                    newgrounds_song_button.draw(false, None, 1.0, false, &font);
+
                     draw_text_pro(
                         &main_levels[current_song_index as usize].name,
                         game_width() / 2.0 - measure_text_ex(&main_levels[current_song_index as usize].name, 30, &font) / 2.0,
