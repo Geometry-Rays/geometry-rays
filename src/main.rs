@@ -464,6 +464,28 @@ async fn main() {
         false
     );
 
+    let mut submit_rate_button = Button::new(
+        || (game_width() / 2.0) - 100.0,
+        || (game_height() as f32 / 2.0) + 50.0,
+        || 200.0,
+        || 100.0,
+        "Submit",
+        20,
+        false
+    );
+
+    let mut rate_level_textbox = TextBox::new(
+        || (game_width() / 2.0) - 100.0,
+        || (game_height() / 2.0) - 10.0,
+        || 200.0,
+        || 50.0,
+        "Rating Status",
+        "",
+        18,
+        1,
+        false
+    );
+
     let mut account_button = Button::new(
         || game_width() - 210.0,
         || 10.0,
@@ -2572,9 +2594,21 @@ async fn main() {
 
             GameState::LevelRateMenu => {
                 back_button.update(delta_time);
+                submit_rate_button.update(delta_time);
+                rate_level_textbox.input();
 
                 if back_button.is_clicked() {
                     game_state = GameState::LevelPage;
+                }
+
+                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A))
+                && current_difficulty > 0
+                && !rate_level_textbox.active {
+                    current_difficulty -= 1;
+                } else if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D))
+                && current_difficulty < 10
+                && !rate_level_textbox.active {
+                    current_difficulty += 1;
                 }
             }
         }
@@ -3836,6 +3870,26 @@ async fn main() {
 
             GameState::LevelRateMenu => {
                 back_button.draw(false, None, 1.0, false, &font);
+                submit_rate_button.draw(false, None, 1.0, false, &font);
+                rate_level_textbox.draw(&font);
+
+                draw_texture_ex(
+                    &difficulties[current_difficulty as usize],
+                    game_width() / 2.0 - 200.0,
+                    50.0,
+                    WHITE,
+                    DrawTextureParams {
+                        dest_size: Some(vec2(
+                            400.0,
+                            400.0
+                        )),
+                        source: None,
+                        rotation: 0.0,
+                        flip_x: false,
+                        flip_y: false,
+                        pivot: None
+                    }
+                );
             }
         }
 
