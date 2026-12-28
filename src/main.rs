@@ -663,7 +663,7 @@ async fn main() {
         || 60.0,
         "Official Song",
         16,
-        true
+        false
     );
 
     let mut newgrounds_song_button = Button::new(
@@ -673,7 +673,7 @@ async fn main() {
         || 60.0,
         "Newgrounds Song",
         16,
-        false
+        true
     );
 
     let version: &str = env!("CARGO_PKG_VERSION");
@@ -752,7 +752,7 @@ async fn main() {
     println!("Getting latest version...");
     // Moved to right above the server endpoint variables
     // let version: &str = env!("CARGO_PKG_VERSION");
-    let level_version: &str = "F-1.6";
+    let level_version: &str = "F-2.0";
     let latest_version_result: Result<Response<ureq::Body>, ureq::Error> = ureq::get(latest_version_url)
         .query("fyre", "fyre")
         .call();
@@ -1192,6 +1192,7 @@ async fn main() {
                         &mut cc_1002,
                         &mut current_mode,
                         &mut current_song,
+                        &mut current_song_type,
                         false,
                         main_levels.clone()
                     );
@@ -1538,9 +1539,19 @@ async fn main() {
                         &mut cc_1002,
                         &mut current_mode,
                         &mut current_song,
+                        &mut current_song_type,
                         true,
                         main_levels.clone()
                     );
+
+                    if current_song_type == 0 {
+                        official_song_button.is_disabled = false;
+                        newgrounds_song_button.is_disabled = true;
+                    }
+                    else if current_song_type == 1 {
+                        official_song_button.is_disabled = true;
+                        newgrounds_song_button.is_disabled = false;
+                    }
 
                     game_state = GameState::Editor
                 }
@@ -1689,6 +1700,7 @@ async fn main() {
                         cc_1001,
                         cc_1002,
                         current_song.clone(),
+                        current_song_type,
                         current_mode.clone()
                     );
 
@@ -1779,13 +1791,13 @@ async fn main() {
 
                 if official_song_button.is_clicked() {
                     current_song_type = 0;
-                    official_song_button.is_disabled = true;
-                    newgrounds_song_button.is_disabled = false;
+                    official_song_button.is_disabled = false;
+                    newgrounds_song_button.is_disabled = true;
                 }
                 if newgrounds_song_button.is_clicked() {
                     current_song_type = 1;
-                    official_song_button.is_disabled = false;
-                    newgrounds_song_button.is_disabled = true;
+                    official_song_button.is_disabled = true;
+                    newgrounds_song_button.is_disabled = false;
                 }
 
                 if back_button.is_clicked() {
@@ -2181,6 +2193,7 @@ async fn main() {
                         &mut cc_1002,
                         &mut current_mode,
                         &mut current_song,
+                        &mut current_song_type,
                         true,
                         main_levels.clone()
                     );
@@ -2336,6 +2349,7 @@ async fn main() {
                         cc_1001,
                         cc_1002,
                         current_song.clone(),
+                        current_song_type,
                         current_mode.clone()
                     );
 
