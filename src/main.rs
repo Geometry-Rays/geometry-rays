@@ -661,6 +661,7 @@ async fn main() {
     // Url's for server requests
     let main_url = "https://georays.puppet57.xyz/php-code/".to_string();
     let latest_version_url: String = format!("{}get-latest-version.php?ver={}", main_url, version).to_string();
+    let splash_text_url: String = format!("{}get-splash-text.php?ver={}", main_url, version).to_string();
     let download_url: String = format!("{}download-level.php?ver={}", main_url, version);
     let upload_url: String = format!("{}upload-level.php", main_url).to_string();
     let login_url: String = format!("{}login.php", main_url);
@@ -750,6 +751,38 @@ async fn main() {
             println!("{}", latest_version);
         }
     }
+
+    println!("Getting splash text...");
+    let splash_texts_result: Result<Response<ureq::Body>, ureq::Error> = ureq::get(splash_text_url)
+        .query("fyre", "fyre")
+        .call();
+    let mut splash_text_list: String = "".to_string();
+    println!("{}", splash_text_list);
+
+    match splash_texts_result {
+        Ok(value) => {
+            splash_text_list = value.into_body().read_to_string().unwrap();
+        }
+
+        Err(error) => {
+            splash_text_list = error.to_string();
+
+            println!("{}", splash_text_list);
+        }
+    }
+
+    let mut splash_text: String = String::new();
+    let mut splash_text_color: String = String::new();
+    let mut splash_text_size: u8 = 25;
+    let mut splash_text_extra: String = String::new();
+
+    parsing::parse_splash_text_list(
+        splash_text_list,
+        &mut splash_text,
+        &mut splash_text_color,
+        &mut splash_text_size,
+        &mut splash_text_extra
+    );
 
     println!("Preparing more values...");
     let default_level: &str = &format!(
@@ -2705,6 +2738,30 @@ async fn main() {
                     40,
                     menu_text_color,
                     &font
+                );
+
+                let splash_rotation = -25_f32.to_radians();
+                let splash_scale = 0.9 + 0.2 * (frame_clock.elapsed().as_secs_f32() * 8.0).sin().mul_add(0.5, 0.5);
+                let splash_center = vec2(game_width() / 2.0 + 250.0, 130.0 + game_height() / 7.0);
+                let splash_offset = macroquad::text::get_text_center(
+                    &splash_text, Some(&font), splash_text_size as u16, splash_scale, splash_rotation,
+                );
+                let splash_origin = splash_center - splash_offset;
+                draw_text_ex(
+                    &splash_text,
+                    splash_origin.x,
+                    splash_origin.y,
+                    TextParams {
+                        font_size: splash_text_size as u16,
+                        font_scale: splash_scale,
+                        rotation: splash_rotation,
+                        font: Some(&font),
+                        color: {
+                            let n = u32::from_str_radix(splash_text_color.trim_start_matches('#'), 16).unwrap();
+                            Color::from_hex(n)
+                        },
+                        ..Default::default()
+                    },
                 );
 
                 if !old_theme {

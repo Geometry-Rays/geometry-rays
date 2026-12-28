@@ -1,3 +1,5 @@
+use rand::seq::IndexedRandom;
+
 // This is the function for parsing the level download response from the servers
 pub fn parse_level_download_response(
     level_download_result: String,
@@ -38,4 +40,24 @@ pub fn parse_level_download_response(
     } else {
         *online_level_rated = true
     }
+}
+
+pub fn parse_splash_text_list(
+    splash_text_list: String,
+    splash_text: &mut String,
+    splash_text_color: &mut String,
+    splash_text_size: &mut u8,
+    splash_text_extra: &mut String
+) {
+    let splash_text_vec: Vec<&str> = splash_text_list.split(";").collect();
+    let mut splash_text_item: String = String::new();
+
+    if let Some(x) = splash_text_vec.choose(&mut rand::rng()) { splash_text_item = x.to_string() }
+
+    let splash_text_values: Vec<&str> = splash_text_item.split(":").collect();
+
+    *splash_text = splash_text_values[0].to_string();
+    *splash_text_color = splash_text_values[1].to_string();
+    *splash_text_size = splash_text_values[2].parse().unwrap();
+    *splash_text_extra = splash_text_values[3].to_string();
 }
