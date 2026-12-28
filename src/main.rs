@@ -454,6 +454,16 @@ async fn main() {
         false
     );
 
+    let mut rate_level_button = Button::new(
+        || 100.0,
+        || game_height() as f32 / 2.0,
+        || 100.0,
+        || 100.0,
+        "Rate",
+        20,
+        false
+    );
+
     let mut account_button = Button::new(
         || game_width() - 210.0,
         || 10.0,
@@ -514,6 +524,16 @@ async fn main() {
         || 200.0,
         || 100.0,
         "Register",
+        20,
+        false
+    );
+
+    let mut mod_req_button: Button = Button::new(
+        || 10.0,
+        || game_height() - 90.0,
+        || 80.0,
+        || 80.0,
+        "Req",
         20,
         false
     );
@@ -623,6 +643,7 @@ async fn main() {
     let upload_url: String = format!("{}upload-level.php", main_url).to_string();
     let login_url: String = format!("{}login.php", main_url);
     let register_url: String = format!("{}register.php", main_url).to_string();
+    let mod_req_url: String = format!("{}req-mod.php", main_url).to_string();
     let get_chat_url: String = format!("{}get-chats.php?ver={}", main_url, version);
     let send_chat_url: String = format!("{}send-chat.php", main_url);
     let level_packs_url: String = format!("{}level-packs.php?ver={}", main_url, version);
@@ -653,6 +674,7 @@ async fn main() {
     let mut on_orb: bool = false;
     let mut current_gamemode: GameMode = GameMode::Cube;
     let master_volume: f32 = 2.0;
+    let mut is_mod: bool = false;
 
     println!("Defining object types..");
     let obj_btn_offset: f32 = 65.0;
@@ -920,6 +942,7 @@ async fn main() {
     let mut online_level_dislikes: String = "".to_string();
     let mut show_level_not_found: bool = false;
     let mut login_response: String = "".to_string();
+    let mut mod_req_response: String = "".to_string();
     let mut level_upload_response: String = "".to_string();
     let mut send_chat_response: String = "".to_string();
     let mut level_rating_response: String = "".to_string();
@@ -1019,10 +1042,6 @@ async fn main() {
 
         if login_response == "Logged in!" {
             logged_in = true;
-            // TODO: Add level rating to fyre
-            // if username == "Puppet" {
-            //     is_mod = true
-            // }
         }
     }
 
@@ -2079,6 +2098,7 @@ async fn main() {
                 level_play_button.update(delta_time);
                 like_button.update(delta_time);
                 dislike_button.update(delta_time);
+                rate_level_button.update(delta_time);
 
                 if level_rating_response_timer > 0.0 {
                     level_rating_response_timer = (level_rating_response_timer - delta_time).max(0.0);
@@ -2163,6 +2183,7 @@ async fn main() {
                 login_button.update(delta_time);
                 register_button.update(delta_time);
                 password_show_hide_button.update(delta_time);
+                mod_req_button.update(delta_time);
 
                 if back_button.is_clicked() {
                     game_state = GameState::Menu;
@@ -2200,6 +2221,20 @@ async fn main() {
                         .into_body()
                         .read_to_string()
                         .unwrap();
+                }
+
+                if mod_req_button.is_clicked() {
+                    mod_req_response = ureq::get(mod_req_url.clone())
+                        .query("user", &username)
+                        .call()
+                        .unwrap()
+                        .into_body()
+                        .read_to_string()
+                        .unwrap();
+
+                    if mod_req_response == "Mod access granted!" {
+                        is_mod = true;
+                    }
                 }
 
                 if password_show_hide_button.is_clicked() {
@@ -3495,6 +3530,16 @@ async fn main() {
                     &font
                 );
 
+                if is_mod {
+                    rate_level_button.draw(
+                        false,
+                        None,
+                        0.3,
+                        false,
+                        &font
+                    );
+                }
+
                 if !level_rating_response.is_empty() {
                     draw_text_pro(
                         &level_rating_response,
@@ -3517,10 +3562,20 @@ async fn main() {
                     &font
                 );
 
+                draw_text_pro(
+                    &mod_req_response,
+                    10.0,
+                    game_height() - 110.0,
+                    20,
+                    menu_text_color,
+                    &font
+                );
+
                 back_button.draw(false, None, 1.0, false, &font);
                 login_button.draw(false, None, 1.0, false, &font);
                 password_show_hide_button.draw(false, None, 1.0, false, &font);
                 register_button.draw(false, None, 1.0, false, &font);
+                mod_req_button.draw(false, None, 1.0, false, &font);
                 username_textbox.draw(&font);
 
                 if show_password_input_content {
