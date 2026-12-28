@@ -17,6 +17,7 @@ pub enum GameState {
     ChatMenu,
     LevelPacksMenu,
     LevelList,
+    LevelRateMenu
 }
 
 pub struct Button {

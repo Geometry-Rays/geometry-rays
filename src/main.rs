@@ -2100,6 +2100,10 @@ async fn main() {
                 dislike_button.update(delta_time);
                 rate_level_button.update(delta_time);
 
+                if rate_level_button.is_clicked() {
+                    game_state = GameState::LevelRateMenu;
+                }
+
                 if level_rating_response_timer > 0.0 {
                     level_rating_response_timer = (level_rating_response_timer - delta_time).max(0.0);
                     if level_rating_response_timer == 0.0 {
@@ -2234,6 +2238,8 @@ async fn main() {
 
                     if mod_req_response == "Mod access granted!" {
                         is_mod = true;
+                    } else {
+                        is_mod = false;
                     }
                 }
 
@@ -2561,6 +2567,14 @@ async fn main() {
 
                 if back_button.is_clicked() {
                     game_state = level_list_back_destination;
+                }
+            }
+
+            GameState::LevelRateMenu => {
+                back_button.update(delta_time);
+
+                if back_button.is_clicked() {
+                    game_state = GameState::LevelPage;
                 }
             }
         }
@@ -3817,6 +3831,10 @@ async fn main() {
                     }
                 }
 
+                back_button.draw(false, None, 1.0, false, &font);
+            }
+
+            GameState::LevelRateMenu => {
                 back_button.draw(false, None, 1.0, false, &font);
             }
         }
