@@ -677,6 +677,7 @@ async fn main() {
     let get_most_liked_url: String = format!("{}get-most-liked.php?ver={}", main_url, version);
     let author_search_url: String = format!("{}level-author-search.php?ver={}", main_url, version);
     let name_search_url: String = format!("{}level-name-search.php?ver={}", main_url, version);
+    let rate_level_url: String = format!("{}rate-level.php", main_url);
 
     println!("Defining important game variables..");
     let mut game_state: GameState = GameState::Menu;
@@ -968,6 +969,7 @@ async fn main() {
     let mut level_upload_response: String = "".to_string();
     let mut send_chat_response: String = "".to_string();
     let mut level_rating_response: String = "".to_string();
+    let mut level_rate_response: String = "".to_string();
     let mut level_rating_response_timer: f32 = 0.0;
 
     let save_file: String = std::fs::read_to_string(&save_path)
@@ -2597,6 +2599,24 @@ async fn main() {
                 submit_rate_button.update(delta_time);
                 rate_level_textbox.input();
 
+                if submit_rate_button.is_clicked() {
+                    level_rate_response = ureq::post(&rate_level_url)
+                        .send_form([
+                            ("user", &username),
+                            ("pass", &password),
+                            ("diff", &current_difficulty.clone().to_string()),
+                            ("id", &level_id_textbox.input),
+                            ("ratelevel", &rate_level_textbox.input),
+                            ("ver", &version.to_string())
+                        ])
+                        .unwrap()
+                        .into_body()
+                        .read_to_string()
+                        .unwrap();
+
+                    println!("{}", level_rate_response);
+                }
+
                 if back_button.is_clicked() {
                     game_state = GameState::LevelPage;
                 }
@@ -3889,6 +3909,15 @@ async fn main() {
                         flip_y: false,
                         pivot: None
                     }
+                );
+
+                draw_text_pro(
+                    &level_rate_response,
+                    game_width() as f32 / 2.0 - measure_text_ex(&level_rate_response, 30, &font) / 2.0,
+                    120.0,
+                    30,
+                    menu_text_color,
+                    &font
                 );
             }
         }
