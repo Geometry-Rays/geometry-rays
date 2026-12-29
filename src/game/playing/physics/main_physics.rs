@@ -6,6 +6,8 @@ use crate::{funcs::*, types::GameMode};
 const PLATFORMER_PAN_SPEED: f32 = 2.0;
 /// Time in seconds for the pan to stop when released or braking at a border.
 const PLATFORMER_PAN_STOP_TIME: f32 = 0.15;
+/// Seconds to accelerate from rest to full speed or brake from full speed to rest.
+const PLATFORMER_PLAYER_ACCEL_TIME: f32 = 0.1;
 /// Minimum distance from the visible left edge to the player's center, in screen design units.
 const MIN_LEFT_DISTANCE: f32 = 400.0;
 /// Minimum distance from the visible right edge to the player's center, in screen design units.
@@ -17,6 +19,11 @@ pub fn platformer_left_limit() -> f32 {
 
 fn platformer_right_limit() -> f32 {
     gameplay_x_from_screen_x(GAME_DESIGN_WIDTH - MIN_RIGHT_DISTANCE)
+}
+
+pub fn update_platformer_speed(speed: f32, direction: f32, dt: f32) -> f32 {
+    let max_change = dt / PLATFORMER_PLAYER_ACCEL_TIME.max(f32::EPSILON);
+    speed + (direction - speed).clamp(-max_change, max_change)
 }
 
 #[derive(Default)]
@@ -120,6 +127,7 @@ pub fn physics_handle(
     rotation: &mut f32,
     world_offset: &mut f32,
     movement_speed: f32,
+    horizontal_speed: f32,
     current_mode: &String,
     player_cam_y: &mut f32,
     time_scale: f32,
@@ -169,11 +177,7 @@ pub fn physics_handle(
     }
 
     if current_mode == "2" {
-        if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
-            *world_offset -= movement_speed * time_scale
-        } else if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) {
-            *world_offset += movement_speed * time_scale
-        }
+        *world_offset += horizontal_speed * movement_speed * time_scale;
     } else {
         *world_offset += movement_speed * time_scale
     }

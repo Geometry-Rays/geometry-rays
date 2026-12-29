@@ -1113,6 +1113,7 @@ async fn main() {
     let mut previous_game_state: GameState = GameState::Menu;
     let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
     let mut platformer_camera = playing::physics::main_physics::PlatformerCamera::default();
+    let mut platformer_speed: f32 = 0.0;
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
 
@@ -1244,6 +1245,7 @@ async fn main() {
                     player.x = playing::physics::main_physics::platformer_left_limit();
                     world_offset += GAMEPLAY_ANCHOR_X - player.x;
                     platformer_camera = Default::default();
+                    platformer_speed = 0.0;
                     playing_start_colors = (cc_1001, cc_1002);
                     tick_accumulator = 0.0;
                     jump_press_pending = false;
@@ -1365,20 +1367,6 @@ async fn main() {
                         // cannot keep enabling jumps indefinitely.
                         on_ground = false;
 
-                        playing::physics::main_physics::physics_handle(
-                            &mut player,
-                            &mut velocity_y,
-                            &mut on_ground,
-                            &mut rotation,
-                            &mut world_offset,
-                            movement_speed,
-                            &current_mode,
-                            &mut player_cam_y,
-                            time_scale,
-                            accel,
-                            &current_gamemode
-                        );
-
                         if current_mode == "2" {
                             let direction = if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
                                 -1.0
@@ -1387,10 +1375,29 @@ async fn main() {
                             } else {
                                 0.0
                             };
+                            platformer_speed = playing::physics::main_physics::update_platformer_speed(platformer_speed, direction, tick_dt);
+                        }
+
+                        playing::physics::main_physics::physics_handle(
+                            &mut player,
+                            &mut velocity_y,
+                            &mut on_ground,
+                            &mut rotation,
+                            &mut world_offset,
+                            movement_speed,
+                            platformer_speed,
+                            &current_mode,
+                            &mut player_cam_y,
+                            time_scale,
+                            accel,
+                            &current_gamemode
+                        );
+
+                        if current_mode == "2" {
                             platformer_camera.update(
                                 &mut player.x,
                                 &mut world_offset,
-                                direction,
+                                platformer_speed,
                                 movement_speed,
                                 game_tps.max(1.0) / 60.0,
                                 tick_dt
@@ -1443,6 +1450,7 @@ async fn main() {
                             player.x = playing::physics::main_physics::platformer_left_limit();
                             world_offset += GAMEPLAY_ANCHOR_X - player.x;
                             platformer_camera = Default::default();
+                            platformer_speed = 0.0;
                             current_gamemode = GameMode::Cube;
                             cc_1003 = GREEN;
                             velocity_y = 0.0;
