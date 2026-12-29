@@ -3,13 +3,13 @@ use macroquad::prelude::*;
 use crate::{funcs::*, types::GameMode};
 
 /// Camera pan speed relative to the player's movement speed.
-const PLATFORMER_PAN_SPEED: f32 = 1.8;
+const PLATFORMER_PAN_SPEED: f32 = 2.0;
 /// Time in seconds for the pan to stop when released or braking at a border.
-const PLATFORMER_PAN_STOP_TIME: f32 = 0.2;
+const PLATFORMER_PAN_STOP_TIME: f32 = 0.15;
 /// Minimum distance from the visible left edge to the player's center, in screen design units.
-const MIN_LEFT_DISTANCE: f32 = 200.0;
+const MIN_LEFT_DISTANCE: f32 = 400.0;
 /// Minimum distance from the visible right edge to the player's center, in screen design units.
-const MIN_RIGHT_DISTANCE: f32 = 200.0;
+const MIN_RIGHT_DISTANCE: f32 = 400.0;
 
 pub fn platformer_left_limit() -> f32 {
     gameplay_x_from_screen_x(MIN_LEFT_DISTANCE)
