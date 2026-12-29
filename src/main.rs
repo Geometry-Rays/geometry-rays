@@ -700,7 +700,7 @@ async fn main() {
     let master_volume: f32 = if std::env::args_os().skip(1).any(|arg| arg == "--mute") {
         0.0
     } else {
-        2.0
+        1.5
     };
     let mut is_mod: bool = false;
 
