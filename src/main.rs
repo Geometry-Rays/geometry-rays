@@ -697,7 +697,11 @@ async fn main() {
     let mut kill_player: bool = false;
     let mut on_orb: bool = false;
     let mut current_gamemode: GameMode = GameMode::Cube;
-    let master_volume: f32 = 2.0;
+    let master_volume: f32 = if std::env::args_os().skip(1).any(|arg| arg == "--mute") {
+        0.0
+    } else {
+        2.0
+    };
     let mut is_mod: bool = false;
 
     println!("Defining object types..");
