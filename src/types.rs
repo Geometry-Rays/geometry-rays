@@ -108,6 +108,7 @@ pub struct Timer {
 #[derive(Clone, Copy)]
 pub struct PlayerSnapshot {
     pub world_offset: f32,
+    pub player_x: f32,
     pub player_y: f32,
     pub cam_y: f32,
     pub rotation: f32,
@@ -115,7 +116,7 @@ pub struct PlayerSnapshot {
 }
 
 impl PlayerSnapshot {
-    pub fn new(world_offset: f32, player_y: f32, cam_y: f32, rotation: f32, bg_offset: f32) -> Self {
-        Self { world_offset, player_y, cam_y, rotation, bg_offset }
+    pub fn new(world_offset: f32, player_x: f32, player_y: f32, cam_y: f32, rotation: f32, bg_offset: f32) -> Self {
+        Self { world_offset, player_x, player_y, cam_y, rotation, bg_offset }
     }
 }

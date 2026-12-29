@@ -1111,7 +1111,8 @@ async fn main() {
     let mut next_frame_time: f64 = 0.0;
     let mut was_playing: bool = false;
     let mut previous_game_state: GameState = GameState::Menu;
-    let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+    let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
+    let mut platformer_camera = playing::physics::main_physics::PlatformerCamera::default();
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
 
@@ -1240,11 +1241,14 @@ async fn main() {
             GameState::Playing => {
                 if !was_playing {
                     // Just entered the level, start from a clean slate
+                    player.x = playing::physics::main_physics::platformer_left_limit();
+                    world_offset += GAMEPLAY_ANCHOR_X - player.x;
+                    platformer_camera = Default::default();
                     playing_start_colors = (cc_1001, cc_1002);
                     tick_accumulator = 0.0;
                     jump_press_pending = false;
                     jump_release_pending = false;
-                    prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                    prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
                 }
                 was_playing = true;
 
@@ -1291,7 +1295,7 @@ async fn main() {
                             || is_key_down(KeyCode::Space)
                             || is_key_down(KeyCode::Up);
 
-                        prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                        prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
 
                         centered_player = Rect {
                             x: player.x - 20.0,
@@ -1375,6 +1379,26 @@ async fn main() {
                             &current_gamemode
                         );
 
+                        if current_mode == "2" {
+                            let direction = if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
+                                -1.0
+                            } else if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) {
+                                1.0
+                            } else {
+                                0.0
+                            };
+                            platformer_camera.update(
+                                &mut player.x,
+                                &mut world_offset,
+                                direction,
+                                movement_speed,
+                                game_tps.max(1.0) / 60.0,
+                                tick_dt
+                            );
+                            centered_player.x = player.x - 20.0;
+                            small_player.x = centered_player.x + 15.0;
+                        }
+
                         playing::hitboxes::hitbox_collision(
                             &mut player,
                             centered_player,
@@ -1416,6 +1440,9 @@ async fn main() {
                         if kill_player {
                             player.y = game_height() / 1.15;
                             world_offset = 0.0;
+                            player.x = playing::physics::main_physics::platformer_left_limit();
+                            world_offset += GAMEPLAY_ANCHOR_X - player.x;
+                            platformer_camera = Default::default();
                             current_gamemode = GameMode::Cube;
                             cc_1003 = GREEN;
                             velocity_y = 0.0;
@@ -1467,7 +1494,7 @@ async fn main() {
                         }
 
                         if respawned {
-                            prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                            prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
                         } else if (rotation - prev_snapshot.rotation).abs() > 0.5 {
                             prev_snapshot.rotation = rotation;
                         }
@@ -2935,12 +2962,13 @@ async fn main() {
 
             GameState::Playing => {
                 let draw_world_offset: f32 = lerp(prev_snapshot.world_offset, world_offset, render_alpha);
+                let draw_player_x: f32 = lerp(prev_snapshot.player_x, player.x, render_alpha);
                 let draw_player_y: f32 = lerp(prev_snapshot.player_y, player.y, render_alpha);
                 let draw_cam_y: f32 = lerp(prev_snapshot.cam_y, player_cam_y, render_alpha);
                 let draw_rotation: f32 = lerp(prev_snapshot.rotation, rotation, render_alpha);
                 let draw_bg_offset: f32 = lerp(prev_snapshot.bg_offset, bg_offset, render_alpha);
                 let draw_centered_player = Rect {
-                    x: player.x - 20.0,
+                    x: draw_player_x - 20.0,
                     y: draw_player_y - 20.0,
                     w: player.w,
                     h: player.h
@@ -3018,7 +3046,7 @@ async fn main() {
                     GameMode::Cube => {
                         draw_texture_ex(
                             &cube_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
@@ -3035,7 +3063,7 @@ async fn main() {
                     GameMode::Ship => {
                         draw_texture_ex(
                             &ship_texture,
-                            player.x - 25.0,
+                            draw_player_x - 25.0,
                             draw_player_y - 25.0,
                             WHITE,
                             DrawTextureParams {
@@ -3052,7 +3080,7 @@ async fn main() {
                     GameMode::Ball => {
                         draw_texture_ex(
                             &ball_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
@@ -3069,7 +3097,7 @@ async fn main() {
                     GameMode::Wave => {
                         draw_texture_ex(
                             &wave_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
