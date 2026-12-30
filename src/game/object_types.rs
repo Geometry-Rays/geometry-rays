@@ -195,7 +195,7 @@ pub fn create_object_types(
             ObjectType::new(
                 34,
                 "UFO Portal",
-                "./Resources/objects/portals/wave-portal.png",
+                "./Resources/objects/portals/ufo-portal.png",
                 obj_btn_offset,
                 obj_types.len() as u16
             )
