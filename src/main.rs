@@ -1122,6 +1122,7 @@ async fn main() {
     let mut platformer_speed: f32 = 0.0;
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
+    let mut ufo_jump_was_held: bool = false;
 
     loop {
         // F11 toggles fullscreen, the game stays letterboxed to 16:9 either way
@@ -1371,6 +1372,7 @@ async fn main() {
                                     gravity,
                                     &mut velocity_y,
                                     jump_held,
+                                    &mut ufo_jump_was_held,
                                     time_scale,
                                     &mut rotation
                                 )

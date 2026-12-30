@@ -3,10 +3,14 @@ pub fn physics_handle(
     gravity: f32,
     velocity_y: &mut f32,
     jump_held: bool,
+    jump_was_held: &mut bool,
     time_scale: f32,
     _rotation: &mut f32
 ) -> f32 {
-    if jump_held {
+    let jump_pressed = jump_held && !*jump_was_held;
+    *jump_was_held = jump_held;
+
+    if jump_pressed {
         *velocity_y = if gravity < 0.0 { 13.0 } else { -13.0 };
     }
 
