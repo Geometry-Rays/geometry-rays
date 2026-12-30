@@ -97,7 +97,8 @@ pub enum GameMode {
     Cube,
     Ship,
     Ball,
-    Wave
+    Wave,
+    Ufo
 }
 
 pub struct Timer {

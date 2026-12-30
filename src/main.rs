@@ -920,6 +920,8 @@ async fn main() {
         .await.expect("Failed to load ball texture");
     let wave_texture = load_texture("./Resources/icons/wave.png")
         .await.expect("Failed to load wave texture");
+    let ufo_texture = load_texture("./Resources/icons/ufo.png")
+        .await.expect("Failed to load ufo texture");
 
     let mut difficulties: Vec<Texture2D> = vec![];
 
@@ -1361,6 +1363,16 @@ async fn main() {
                                     jump_held,
                                     &mut rotation,
                                     &current_mode
+                                )
+                            }
+                            GameMode::Ufo => {
+                                playing::physics::ufo::physics_handle(
+                                    touching_block_ceiling,
+                                    gravity,
+                                    &mut velocity_y,
+                                    jump_held,
+                                    time_scale,
+                                    &mut rotation
                                 )
                             }
                         };
@@ -3024,7 +3036,7 @@ async fn main() {
                                 let cull_w: f32 = cull_texture.width() * cull_scale;
                                 let cull_h: f32 = cull_texture.height() * cull_scale;
                                 let cull_x: f32 = object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset;
-                                let cull_y: f32 = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y;
+                                let cull_y: f32 = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25 | 34) { -18.0 } else { 6.0 } + draw_cam_y;
                                 if !is_on_design_canvas(cull_x + cull_w / 2.0, cull_y + cull_h / 2.0, cull_w, cull_h) {
                                     continue;
                                 }
@@ -3118,6 +3130,23 @@ async fn main() {
                                 rotation: draw_rotation,
                                 flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
                                 flip_y: false,
+                                pivot: None
+                            }
+                        );
+                    }
+
+                    GameMode::Ufo => {
+                        draw_texture_ex(
+                            &ufo_texture,
+                            draw_player_x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
+                                flip_y: gravity <= 0.0,
                                 pivot: None
                             }
                         );
