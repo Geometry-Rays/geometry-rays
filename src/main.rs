@@ -1396,6 +1396,8 @@ async fn main() {
                             platformer_speed = playing::physics::main_physics::update_platformer_speed(platformer_speed, direction, tick_dt);
                         }
 
+                        let previous_player_world_left = player.x - 20.0 + world_offset;
+
                         playing::physics::main_physics::physics_handle(
                             &mut player,
                             &mut velocity_y,
@@ -1420,14 +1422,18 @@ async fn main() {
                                 game_tps.max(1.0) / 60.0,
                                 tick_dt
                             );
-                            centered_player.x = player.x - 20.0;
-                            small_player.x = centered_player.x + 15.0;
                         }
+
+                        centered_player.x = player.x - 20.0;
+                        centered_player.y = player.y - 20.0;
+                        small_player.x = centered_player.x + 15.0;
+                        small_player.y = centered_player.y + 10.0;
 
                         playing::hitboxes::hitbox_collision(
                             &mut player,
                             centered_player,
                             small_player,
+                            previous_player_world_left,
                             &mut rotation,
                             &obj_grid,
                             &mut world_offset,
