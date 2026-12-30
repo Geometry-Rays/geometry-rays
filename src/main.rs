@@ -737,7 +737,7 @@ async fn main() {
     println!("Getting latest version...");
     // Moved to right above the server endpoint variables
     // let version: &str = env!("CARGO_PKG_VERSION");
-    let level_version: &str = "F-1.6";
+    let level_version: &str = "F-2.0";
     let latest_version_result: Result<Response<ureq::Body>, ureq::Error> = ureq::get(latest_version_url)
         .query("fyre", "fyre")
         .call();
