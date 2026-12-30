@@ -414,4 +414,17 @@ pub fn create_object_types(
             )
         )
     );
+
+    obj_types.insert(
+        35,
+        block_on(
+            ObjectType::new(
+                35,
+                "Move Trigger",
+                "./Resources/objects/triggers/move-trigger.png",
+                obj_btn_offset,
+                obj_types.len() as u16
+            )
+        )
+    );
 }
