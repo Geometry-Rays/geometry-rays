@@ -9,13 +9,15 @@ pub fn level_to_string(
     cc_1002: Color,
 
     current_song: String,
+    current_song_type: i32,
     current_mode: String
 ) -> String {
     let mut level_string: String = format!(
-        "version:{};song:{};mode:{};cc_1001:{},{},{};cc_1002:{},{},{};;;",
+        "version:{};song:{};song_type:{};mode:{};cc_1001:{},{},{};cc_1002:{},{},{};;;",
 
         level_version,
         current_song,
+        current_song_type,
         current_mode,
 
         cc_1001.r,
