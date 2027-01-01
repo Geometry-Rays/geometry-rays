@@ -12,11 +12,12 @@ use gr_rodio::*;
 
 mod funcs;
 mod types;
+mod game;
+mod newgrounds;
 use funcs::*;
 use types::*;
-
-mod game;
 use game::*;
+use newgrounds::*;
 
 const PHYSICS_HZ: f32 = 240.0;
 const MAX_FPS: f64 = 240.0;
@@ -45,6 +46,17 @@ fn window_conf() -> Conf {
     }
 }
 
+fn draw_centered_text(text: &str, y: f32, size: u8, color: Color, font: &Font) {
+    draw_text_pro(
+        text,
+        game_width() / 2.0 - measure_text_ex(text, size, font) / 2.0,
+        y,
+        size,
+        color,
+        font
+    );
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
     let app_data_dir = directories::ProjectDirs::from("com", "Geometry Rays", "Geometry Rays")
@@ -56,6 +68,7 @@ async fn main() {
     let save_path = app_data_dir.join("save.txt");
     let level_path = app_data_dir.join("level.txt");
     let new_completions_path = app_data_dir.join("newcompletions.txt");
+    let songs_dir = newgrounds_songs_dir(&app_data_dir);
 
     // This just loads the font used for the game.
     let font: Font = load_ttf_font("./Resources/Acme 9 Regular.ttf").await.unwrap();
@@ -422,6 +435,18 @@ async fn main() {
         false,
     );
 
+    let mut song_id_textbox = TextBox::new(
+        || (game_width() / 2.0) - (350.0 / 2.0),
+        || game_height() - 125.0,
+        || 350.0,
+        || 55.0,
+        "Song ID",
+        "",
+        18,
+        22,
+        false,
+    );
+
 
 
     let mut level_play_button = Button::new(
@@ -431,6 +456,16 @@ async fn main() {
         || 100.0,
         "Play",
         20,
+        false
+    );
+
+    let mut level_download_song_button = Button::new(
+        || game_width() as f32 / 2.0 + 120.0,
+        || game_height() as f32 / 2.0 - 25.0,
+        || 240.0,
+        || 50.0,
+        "Download Song",
+        18,
         false
     );
 
@@ -854,6 +889,9 @@ async fn main() {
     let mut chat_timer: Timer = Timer::new(5.0);
     let (sender, receiver) = crossbeam::channel::bounded::<String>(1);
     let (level_packs_sender, level_packs_receiver) = crossbeam::channel::bounded::<String>(1);
+    let (newgrounds_sender, newgrounds_receiver) = crossbeam::channel::bounded::<Result<CachedSong, String>>(1);
+    let mut newgrounds_loading = false;
+    let mut newgrounds_status: String = String::new();
     let (pack_ids_sender, pack_ids_receiver) = crossbeam::channel::bounded::<(String, String)>(1);
     let (level_list_sender, level_list_receiver) = crossbeam::channel::bounded::<String>(1);
     let mut level_packs: Vec<LevelPack> = Vec::new();
@@ -978,6 +1016,8 @@ async fn main() {
     let mut online_level_name: String = "".to_string();
     let mut online_level_desc: String = "".to_string();
     let mut online_level_data: String = "".to_string();
+    let mut online_song_id: Option<String> = None;
+    let mut level_song_skip_armed: bool = false;
     let mut online_level_diff: u8 = 0;
     let mut online_level_rated: bool = false;
     let mut online_level_creator: String = "".to_string();
@@ -1145,6 +1185,19 @@ async fn main() {
             play_audio_path("Resources/Music/menu-music.mp3", master_volume, true, &sink);
         }
         previous_game_state = current_game_state;
+
+        if let Ok(result) = newgrounds_receiver.try_recv() {
+            newgrounds_loading = false;
+            match result {
+                Ok(song) => {
+                    newgrounds_status.clear();
+                    if current_song_type == 1 && matches!(game_state, GameState::LevelSettings) {
+                        current_song = song.id;
+                    }
+                }
+                Err(error) => newgrounds_status = error,
+            }
+        }
 
         match game_state {
             GameState::Menu => {
@@ -1686,7 +1739,10 @@ async fn main() {
                     level_mode = 2;
                     player_trail.clear();
                     stop_audio(&sink);
-                    play_audio_path(&current_song, master_volume, false, &sink);
+                    match song_file_path(&songs_dir, &current_song, current_song_type) {
+                        Ok(path) => play_audio_path(&path, master_volume, false, &sink),
+                        Err(error) => println!("Could not play song: {error}"),
+                    }
                     backspace_destination = GameState::Editor;
                     game_state = GameState::Playing
                 }
@@ -1791,13 +1847,26 @@ async fn main() {
 
                 if official_song_button.is_clicked() {
                     current_song_type = 0;
+                    current_song = main_levels[current_song_index as usize].song.clone();
+                    newgrounds_status.clear();
                     official_song_button.is_disabled = false;
                     newgrounds_song_button.is_disabled = true;
                 }
                 if newgrounds_song_button.is_clicked() {
                     current_song_type = 1;
+                    current_song = String::new();
+                    newgrounds_status.clear();
                     official_song_button.is_disabled = true;
                     newgrounds_song_button.is_disabled = false;
+                }
+                if current_song_type == 1 {
+                    song_id_textbox.input();
+
+                    if is_key_pressed(KeyCode::Enter) && !newgrounds_loading && !song_id_textbox.input.is_empty() {
+                        newgrounds_loading = true;
+                        newgrounds_status.clear();
+                        spawn_song_download(songs_dir.clone(), song_id_textbox.input.clone(), newgrounds_sender.clone());
+                    }
                 }
 
                 if back_button.is_clicked() {
@@ -1921,14 +1990,16 @@ async fn main() {
                     }
                 }
 
-                if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_song_index > 0 && level_options_type == 1 {
-                    current_song_index -= 1;
-                    current_song = main_levels[current_song_index as usize].song.clone();
-                }
+                if current_song_type == 0 {
+                    if (is_key_pressed(KeyCode::Left) || is_key_pressed(KeyCode::A)) && current_song_index > 0 && level_options_type == 1 {
+                        current_song_index -= 1;
+                        current_song = main_levels[current_song_index as usize].song.clone();
+                    }
 
-                if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)) && current_song_index < main_levels.len() as u8 - 1 && level_options_type == 1 {
-                    current_song_index += 1;
-                    current_song = main_levels[current_song_index as usize].song.clone();
+                    if (is_key_pressed(KeyCode::Right) || is_key_pressed(KeyCode::D)) && current_song_index < main_levels.len() as u8 - 1 && level_options_type == 1 {
+                        current_song_index += 1;
+                        current_song = main_levels[current_song_index as usize].song.clone();
+                    }
                 }
 
                 if plat_classic_button.is_clicked() && level_options_type == 1 {
@@ -2003,6 +2074,9 @@ async fn main() {
                             &mut online_level_data
                         );
 
+                        online_song_id = level_song_id(&online_level_data);
+
+                        level_song_skip_armed = false;
                         show_level_not_found = false;
                         back_button_destination = GameState::SearchPage;
                         game_state = GameState::LevelPage;
@@ -2185,7 +2259,29 @@ async fn main() {
                     game_state = back_button_destination;
                 }
 
-                if level_play_button.is_clicked() {
+                if let Some(song_id) = &online_song_id {
+                    level_download_song_button.update(delta_time);
+                    if level_download_song_button.is_clicked()
+                        && !newgrounds_loading
+                        && downloaded_song_label(&songs_dir, song_id).is_none()
+                    {
+                        newgrounds_loading = true;
+                        newgrounds_status.clear();
+                        spawn_song_download(songs_dir.clone(), song_id.clone(), newgrounds_sender.clone());
+                    }
+                }
+
+                let song_missing = online_song_id
+                    .as_ref()
+                    .is_some_and(|song_id| downloaded_song_label(&songs_dir, song_id).is_none());
+
+                let play_clicked = level_play_button.is_clicked();
+                let needs_skip_confirm = play_clicked && song_missing && !level_song_skip_armed;
+                if needs_skip_confirm {
+                    level_song_skip_armed = true;
+                }
+
+                if play_clicked && !needs_skip_confirm {
                     let load_level_result = load_level(
                         online_level_data.clone(),
                         &mut obj_grid,
@@ -2199,12 +2295,12 @@ async fn main() {
                     );
 
                     stop_audio(&sink);
-                    play_audio_path(
-                        &current_song,
-                        master_volume,
-                        false,
-                        &sink
-                    );
+                    if !song_missing {
+                        match song_file_path(&songs_dir, &current_song, current_song_type) {
+                            Ok(path) => play_audio_path(&path, master_volume, false, &sink),
+                            Err(error) => println!("Could not play song: {error}"),
+                        }
+                    }
 
                     if load_level_result == "ok" {
                         level_mode = 3;
@@ -2629,6 +2725,9 @@ async fn main() {
                             &mut online_level_data
                         );
 
+                        online_song_id = level_song_id(&online_level_data);
+
+                        level_song_skip_armed = false;
                         show_level_not_found = false;
                         back_button_destination = GameState::LevelList;
                         game_state = GameState::LevelPage;
@@ -3423,14 +3522,35 @@ async fn main() {
                     official_song_button.draw(false, None, 1.0, false, &font);
                     newgrounds_song_button.draw(false, None, 1.0, false, &font);
 
-                    draw_text_pro(
-                        &main_levels[current_song_index as usize].name,
-                        game_width() / 2.0 - measure_text_ex(&main_levels[current_song_index as usize].name, 30, &font) / 2.0,
-                        game_height() - 30.0,
-                        30,
-                        WHITE,
-                        &font
-                    );
+                    if current_song_type == 1 {
+                        song_id_textbox.draw(&font);
+                        let label = if newgrounds_loading {
+                            "Downloading song...".to_string()
+                        } else if !newgrounds_status.is_empty() {
+                            newgrounds_status.clone()
+                        } else {
+                            downloaded_song_label(&songs_dir, &current_song)
+                                .unwrap_or_else(|| "N/A (Not downloaded)".to_string())
+                        };
+                        let color = if label.starts_with("N/A") || newgrounds_loading { GRAY } else { WHITE };
+                        draw_text_pro(
+                            &label,
+                            game_width() / 2.0 - measure_text_ex(&label, 20, &font) / 2.0,
+                            game_height() - 30.0,
+                            20,
+                            color,
+                            &font
+                        );
+                    } else {
+                        draw_text_pro(
+                            &main_levels[current_song_index as usize].name,
+                            game_width() / 2.0 - measure_text_ex(&main_levels[current_song_index as usize].name, 30, &font) / 2.0,
+                            game_height() - 30.0,
+                            30,
+                            WHITE,
+                            &font
+                        );
+                    }
                 }
 
                 editor::draw_color_preview_boxes(
@@ -3634,6 +3754,31 @@ async fn main() {
 
                 back_button.draw(false, None, 1.0, false, &font);
                 level_play_button.draw(false, None, 1.0, false, &font);
+
+                if let Some(song_id) = &online_song_id {
+                    let song_missing = downloaded_song_label(&songs_dir, song_id).is_none();
+
+                    if newgrounds_loading {
+                        draw_centered_text("Downloading song...", game_height() / 2.0 - 80.0, 20, GRAY, &font);
+                    } else if !newgrounds_status.is_empty() {
+                        draw_centered_text(&newgrounds_status, game_height() / 2.0 - 80.0, 20, GRAY, &font);
+                    } else if let Some(label) = downloaded_song_label(&songs_dir, song_id) {
+                        draw_centered_text(&label, game_height() / 2.0 - 80.0, 20, WHITE, &font);
+                    }
+
+                    if song_missing {
+                        level_download_song_button.draw(false, None, 1.0, newgrounds_loading, &font);
+                    }
+
+                    if song_missing && !level_song_skip_armed && !newgrounds_loading && newgrounds_status.is_empty() {
+                        draw_centered_text("N/A (Not downloaded)", game_height() / 2.0 - 80.0, 20, GRAY, &font);
+                    }
+
+                    if song_missing && level_song_skip_armed && !newgrounds_loading {
+                        draw_centered_text("You don't have the song downloaded.", game_height() / 2.0 - 120.0, 16, WHITE, &font);
+                        draw_centered_text("Press play again if you would like to skip.", game_height() / 2.0 - 98.0, 16, WHITE, &font);
+                    }
+                }
                 like_button.draw(
                     true,
                     Some(&&like_texture),

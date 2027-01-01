@@ -6,11 +6,13 @@ edition = "2024"
 [dependencies]
 macroquad = "0.4.16"
 gr-rodio = "1.1.1"
-ureq = "3.5.2"
+ureq = "3.6.1"
 futures = "0.3.34"
 image = "0.25.10"
 crossbeam = "0.8.5"
 directories = "6.0.0"
+serde_json = "1.0.158"
+base64 = "0.23.1"
 
 [patch.crates-io]
 miniquad = { path = "vendor/miniquad" }
