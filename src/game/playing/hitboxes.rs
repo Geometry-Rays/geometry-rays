@@ -9,6 +9,7 @@ pub fn hitbox_collision(
     player: &mut Rect,
     centered_player: Rect,
     small_player: Rect,
+    previous_player_world_left: f32,
     rotation: &mut f32,
     obj_grid: &Vec<ObjectStruct>,
     world_offset: &mut f32,
@@ -110,20 +111,25 @@ pub fn hitbox_collision(
                 };
 
                 if current_mode == "2" {
-                    if centered_player.overlaps(&Rect {
-                        x: object.x as f32 - *world_offset,
-                        y: obj_y as f32 + 20.0 + player_cam_y as f32,
-                        w: 3.0,
-                        h: 3.0
-                    }) {
-                        *world_offset = object.x as f32 - 220.0
-                    } else if centered_player.overlaps(&Rect {
-                        x: object.x as f32 + 40.0 - *world_offset,
-                        y: obj_y as f32 + 20.0 + player_cam_y as f32,
-                        w: 3.0,
-                        h: 3.0
-                    }) {
-                        *world_offset = object.x as f32 - 140.0
+                    // Resolve a crossed face in world coordinates. Camera panning
+                    // changes the player's screen X, so a fixed anchor cannot be used.
+                    let block_world_left = object.x as f32;
+                    let block_world_right = block_world_left + 40.0;
+                    let previous_player_world_right = previous_player_world_left + centered_player.w;
+                    let player_world_left = centered_player.x + *world_offset;
+                    let player_world_right = player_world_left + centered_player.w;
+                    if player_bottom > block_top + 1.0 && player_top < block_bottom - 1.0 {
+                        if previous_player_world_right <= block_world_left
+                            && player_world_right >= block_world_left
+                            && player_world_right > previous_player_world_right
+                        {
+                            *world_offset = block_world_left - (centered_player.x + centered_player.w);
+                        } else if previous_player_world_left >= block_world_right
+                            && player_world_left <= block_world_right
+                            && player_world_left < previous_player_world_left
+                        {
+                            *world_offset = block_world_right - centered_player.x;
+                        }
                     }
                 } else {
                     *kill_player |= small_player.overlaps(&Rect {
@@ -255,7 +261,7 @@ pub fn hitbox_collision(
                 }
             }
 
-            5 | 6 | 8 | 9 | 24 | 25 | 17 | 18 | 19 | 20 => {
+            5 | 6 | 8 | 9 | 24 | 25 | 17 | 18 | 19 | 20 | 34 => {
                 if centered_player.overlaps(&Rect {
                     x: object.x as f32 - *world_offset + if object.rotation == 0 || object.rotation == 180 || object.rotation == -180 { 10.0 } else { -20.0 },
                     y: obj_y as f32 - if object.rotation == 0 || object.rotation == 180 || object.rotation == -180 { 0.0 } else { -31.0 } + player_cam_y as f32,
@@ -280,6 +286,9 @@ pub fn hitbox_collision(
                     } else if object.id == 25 {
                         *current_gamemode = GameMode::Wave;
                         *cc_1003 = Color::from_rgba(0, 255, 255, 255)
+                    } else if object.id == 34 {
+                        *current_gamemode = GameMode::Ufo;
+                        *cc_1003 = ORANGE;
                     } else if object.id == 17 {
                         *movement_speed = default_movement_speed * 0.85;
                     } else if object.id == 18 {
@@ -441,7 +450,8 @@ pub fn hitbox_draw(
 
         if object.id == 5 || object.id == 6
         || object.id == 8 || object.id == 9
-        || object.id == 17 || object.id == 18 || object.id == 19 || object.id == 20 {
+        || object.id == 17 || object.id == 18 || object.id == 19 || object.id == 20
+        || object.id == 24 || object.id == 25 {
             draw_rectangle_lines(
                 object.x as f32 - world_offset + if object.rotation == 0 || object.rotation == 180 || object.rotation == -180 { 10.0 } else { -20.0 },
                 obj_y as f32 - if object.rotation == 0 || object.rotation == 180 || object.rotation == -180 { 0.0 } else { -31.0 } + player_cam_y as f32,

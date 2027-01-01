@@ -716,6 +716,7 @@ async fn main() {
     // Url's for server requests
     let main_url = "https://georays.puppet57.xyz/php-code/".to_string();
     let latest_version_url: String = format!("{}get-latest-version.php?ver={}", main_url, version).to_string();
+    let splash_text_url: String = format!("{}get-splash-text.php?ver={}", main_url, version).to_string();
     let download_url: String = format!("{}download-level.php?ver={}", main_url, version);
     let upload_url: String = format!("{}upload-level.php", main_url).to_string();
     let login_url: String = format!("{}login.php", main_url);
@@ -751,7 +752,11 @@ async fn main() {
     let mut kill_player: bool = false;
     let mut on_orb: bool = false;
     let mut current_gamemode: GameMode = GameMode::Cube;
-    let master_volume: f32 = 2.0;
+    let master_volume: f32 = if std::env::args_os().skip(1).any(|arg| arg == "--mute") {
+        0.0
+    } else {
+        1.5
+    };
     let mut is_mod: bool = false;
 
     println!("Defining object types..");
@@ -805,6 +810,38 @@ async fn main() {
             println!("{}", latest_version);
         }
     }
+
+    println!("Getting splash text...");
+    let splash_texts_result: Result<Response<ureq::Body>, ureq::Error> = ureq::get(splash_text_url)
+        .query("fyre", "fyre")
+        .call();
+    let mut splash_text_list: String = "".to_string();
+    println!("{}", splash_text_list);
+
+    match splash_texts_result {
+        Ok(value) => {
+            splash_text_list = value.into_body().read_to_string().unwrap();
+        }
+
+        Err(error) => {
+            splash_text_list = error.to_string();
+
+            println!("{}", splash_text_list);
+        }
+    }
+
+    let mut splash_text: String = String::new();
+    let mut splash_text_color: String = String::new();
+    let mut splash_text_size: u8 = 25;
+    let mut splash_text_extra: String = String::new();
+
+    parsing::parse_splash_text_list(
+        splash_text_list,
+        &mut splash_text,
+        &mut splash_text_color,
+        &mut splash_text_size,
+        &mut splash_text_extra
+    );
 
     println!("Preparing more values...");
     let default_level: &str = &format!(
@@ -942,6 +979,8 @@ async fn main() {
         .await.expect("Failed to load ball texture");
     let wave_texture = load_texture("./Resources/icons/wave.png")
         .await.expect("Failed to load wave texture");
+    let ufo_texture = load_texture("./Resources/icons/ufo.png")
+        .await.expect("Failed to load ufo texture");
 
     let mut difficulties: Vec<Texture2D> = vec![];
 
@@ -1139,9 +1178,12 @@ async fn main() {
     let mut next_frame_time: f64 = 0.0;
     let mut was_playing: bool = false;
     let mut previous_game_state: GameState = GameState::Menu;
-    let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+    let mut prev_snapshot: PlayerSnapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
+    let mut platformer_camera = playing::physics::main_physics::PlatformerCamera::default();
+    let mut platformer_speed: f32 = 0.0;
     let mut jump_press_pending: bool = false;
     let mut jump_release_pending: bool = false;
+    let mut ufo_jump_was_held: bool = false;
 
     loop {
         // F11 toggles fullscreen, the game stays letterboxed to 16:9 either way
@@ -1282,11 +1324,15 @@ async fn main() {
             GameState::Playing => {
                 if !was_playing {
                     // Just entered the level, start from a clean slate
+                    player.x = playing::physics::main_physics::platformer_left_limit();
+                    world_offset += GAMEPLAY_ANCHOR_X - player.x;
+                    platformer_camera = Default::default();
+                    platformer_speed = 0.0;
                     playing_start_colors = (cc_1001, cc_1002);
                     tick_accumulator = 0.0;
                     jump_press_pending = false;
                     jump_release_pending = false;
-                    prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                    prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
                 }
                 was_playing = true;
 
@@ -1333,7 +1379,7 @@ async fn main() {
                             || is_key_down(KeyCode::Space)
                             || is_key_down(KeyCode::Up);
 
-                        prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                        prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
 
                         centered_player = Rect {
                             x: player.x - 20.0,
@@ -1395,6 +1441,17 @@ async fn main() {
                                     &current_mode
                                 )
                             }
+                            GameMode::Ufo => {
+                                playing::physics::ufo::physics_handle(
+                                    touching_block_ceiling,
+                                    gravity,
+                                    &mut velocity_y,
+                                    jump_held,
+                                    &mut ufo_jump_was_held,
+                                    time_scale,
+                                    &mut rotation
+                                )
+                            }
                         };
 
                         // `on_ground` is refreshed by the collision pass below.
@@ -1403,6 +1460,19 @@ async fn main() {
                         // cannot keep enabling jumps indefinitely.
                         on_ground = false;
 
+                        if current_mode == "2" {
+                            let direction = if is_key_down(KeyCode::Left) || is_key_down(KeyCode::A) {
+                                -1.0
+                            } else if is_key_down(KeyCode::Right) || is_key_down(KeyCode::D) {
+                                1.0
+                            } else {
+                                0.0
+                            };
+                            platformer_speed = playing::physics::main_physics::update_platformer_speed(platformer_speed, direction, tick_dt);
+                        }
+
+                        let previous_player_world_left = player.x - 20.0 + world_offset;
+
                         playing::physics::main_physics::physics_handle(
                             &mut player,
                             &mut velocity_y,
@@ -1410,6 +1480,7 @@ async fn main() {
                             &mut rotation,
                             &mut world_offset,
                             movement_speed,
+                            platformer_speed,
                             &current_mode,
                             &mut player_cam_y,
                             time_scale,
@@ -1417,10 +1488,27 @@ async fn main() {
                             &current_gamemode
                         );
 
+                        if current_mode == "2" {
+                            platformer_camera.update(
+                                &mut player.x,
+                                &mut world_offset,
+                                platformer_speed,
+                                movement_speed,
+                                game_tps.max(1.0) / 60.0,
+                                tick_dt
+                            );
+                        }
+
+                        centered_player.x = player.x - 20.0;
+                        centered_player.y = player.y - 20.0;
+                        small_player.x = centered_player.x + 15.0;
+                        small_player.y = centered_player.y + 10.0;
+
                         playing::hitboxes::hitbox_collision(
                             &mut player,
                             centered_player,
                             small_player,
+                            previous_player_world_left,
                             &mut rotation,
                             &obj_grid,
                             &mut world_offset,
@@ -1458,6 +1546,10 @@ async fn main() {
                         if kill_player {
                             player.y = game_height() / 1.15;
                             world_offset = 0.0;
+                            player.x = playing::physics::main_physics::platformer_left_limit();
+                            world_offset += GAMEPLAY_ANCHOR_X - player.x;
+                            platformer_camera = Default::default();
+                            platformer_speed = 0.0;
                             current_gamemode = GameMode::Cube;
                             cc_1003 = GREEN;
                             velocity_y = 0.0;
@@ -1509,7 +1601,7 @@ async fn main() {
                         }
 
                         if respawned {
-                            prev_snapshot = PlayerSnapshot::new(world_offset, player.y, player_cam_y, rotation, bg_offset);
+                            prev_snapshot = PlayerSnapshot::new(world_offset, player.x, player.y, player_cam_y, rotation, bg_offset);
                         } else if (rotation - prev_snapshot.rotation).abs() > 0.5 {
                             prev_snapshot.rotation = rotation;
                         }
@@ -2854,6 +2946,30 @@ async fn main() {
                     &font
                 );
 
+                let splash_rotation = -25_f32.to_radians();
+                let splash_scale = 0.9 + 0.2 * (frame_clock.elapsed().as_secs_f32() * 8.0).sin().mul_add(0.5, 0.5);
+                let splash_center = vec2(game_width() / 2.0 + 250.0, 130.0 + game_height() / 7.0);
+                let splash_offset = macroquad::text::get_text_center(
+                    &splash_text, Some(&font), splash_text_size as u16, splash_scale, splash_rotation,
+                );
+                let splash_origin = splash_center - splash_offset;
+                draw_text_ex(
+                    &splash_text,
+                    splash_origin.x,
+                    splash_origin.y,
+                    TextParams {
+                        font_size: splash_text_size as u16,
+                        font_scale: splash_scale,
+                        rotation: splash_rotation,
+                        font: Some(&font),
+                        color: {
+                            let n = u32::from_str_radix(splash_text_color.trim_start_matches('#'), 16).unwrap();
+                            Color::from_hex(n)
+                        },
+                        ..Default::default()
+                    },
+                );
+
                 if !old_theme {
                     draw_text_pro(
                         "Fyre",
@@ -3025,12 +3141,13 @@ async fn main() {
 
             GameState::Playing => {
                 let draw_world_offset: f32 = lerp(prev_snapshot.world_offset, world_offset, render_alpha);
+                let draw_player_x: f32 = lerp(prev_snapshot.player_x, player.x, render_alpha);
                 let draw_player_y: f32 = lerp(prev_snapshot.player_y, player.y, render_alpha);
                 let draw_cam_y: f32 = lerp(prev_snapshot.cam_y, player_cam_y, render_alpha);
                 let draw_rotation: f32 = lerp(prev_snapshot.rotation, rotation, render_alpha);
                 let draw_bg_offset: f32 = lerp(prev_snapshot.bg_offset, bg_offset, render_alpha);
                 let draw_centered_player = Rect {
-                    x: player.x - 20.0,
+                    x: draw_player_x - 20.0,
                     y: draw_player_y - 20.0,
                     w: player.w,
                     h: player.h
@@ -3074,7 +3191,7 @@ async fn main() {
                                 let cull_w: f32 = cull_texture.width() * cull_scale;
                                 let cull_h: f32 = cull_texture.height() * cull_scale;
                                 let cull_x: f32 = object.x as f32 - if object.id == 8 || object.id == 9 || object.id == 24 || object.id == 25 { 40.0 } else { 0.0 } - draw_world_offset;
-                                let cull_y: f32 = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25) { -18.0 } else { 6.0 } + draw_cam_y;
+                                let cull_y: f32 = obj_y + if matches!(object.id, 5 | 6 | 8 | 9 | 24 | 25 | 34) { -18.0 } else { 6.0 } + draw_cam_y;
                                 if !is_on_design_canvas(cull_x + cull_w / 2.0, cull_y + cull_h / 2.0, cull_w, cull_h) {
                                     continue;
                                 }
@@ -3108,7 +3225,7 @@ async fn main() {
                     GameMode::Cube => {
                         draw_texture_ex(
                             &cube_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
@@ -3125,7 +3242,7 @@ async fn main() {
                     GameMode::Ship => {
                         draw_texture_ex(
                             &ship_texture,
-                            player.x - 25.0,
+                            draw_player_x - 25.0,
                             draw_player_y - 25.0,
                             WHITE,
                             DrawTextureParams {
@@ -3142,7 +3259,7 @@ async fn main() {
                     GameMode::Ball => {
                         draw_texture_ex(
                             &ball_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
@@ -3159,7 +3276,7 @@ async fn main() {
                     GameMode::Wave => {
                         draw_texture_ex(
                             &wave_texture,
-                            player.x - 20.0,
+                            draw_player_x - 20.0,
                             draw_player_y - 20.0,
                             WHITE,
                             DrawTextureParams {
@@ -3168,6 +3285,23 @@ async fn main() {
                                 rotation: draw_rotation,
                                 flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
                                 flip_y: false,
+                                pivot: None
+                            }
+                        );
+                    }
+
+                    GameMode::Ufo => {
+                        draw_texture_ex(
+                            &ufo_texture,
+                            draw_player_x - 20.0,
+                            draw_player_y - 20.0,
+                            WHITE,
+                            DrawTextureParams {
+                                dest_size: Some(vec2(40.0, 40.0)),
+                                source: None,
+                                rotation: draw_rotation,
+                                flip_x: current_mode == "2" && (is_key_down(macroquad::input::KeyCode::A) || is_key_down(macroquad::input::KeyCode::Left)),
+                                flip_y: gravity <= 0.0,
                                 pivot: None
                             }
                         );

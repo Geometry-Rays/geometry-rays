@@ -128,7 +128,11 @@ pub fn game_camera() -> Camera2D {
 
 pub const GAMEPLAY_ZOOM: f32 = 1.5;
 
-const GAMEPLAY_ANCHOR_X: f32 = 200.0;
+pub const GAMEPLAY_ANCHOR_X: f32 = 200.0;
+
+pub fn gameplay_x_from_screen_x(screen_x: f32) -> f32 {
+    GAMEPLAY_ANCHOR_X + (screen_x - GAMEPLAY_ANCHOR_X) / GAMEPLAY_ZOOM
+}
 
 pub fn gameplay_camera() -> Camera2D {
     canvas_camera_zoomed(
