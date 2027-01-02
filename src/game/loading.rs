@@ -14,6 +14,7 @@ pub fn load_level(
     current_mode: &mut String,
 
     current_song: &mut String,
+    current_song_type: &mut i32,
     load_song: bool,
     main_levels: Vec<MainLevel>
 ) -> String {
@@ -45,6 +46,7 @@ pub fn load_level(
     ];
 
     *current_mode = "1".to_string();
+    *current_song_type = 0;
     obj_grid.clear();
     for pair in metadata_pairs {
         let key: &str = pair.split(":").collect::<Vec<&str>>()[0];
@@ -82,6 +84,8 @@ pub fn load_level(
             } else {
                 main_levels[value.parse::<usize>().unwrap()].song.to_string()
             }
+        } else if key == "song_type" {
+            *current_song_type = value.parse::<i32>().unwrap();
         } else if key == "mode" {
             *current_mode = value.to_string();
         }
